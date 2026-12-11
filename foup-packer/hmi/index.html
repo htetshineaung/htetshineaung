@@ -4,39 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FOUP packer HMI</title>
-<meta name="claude:search" content="Operator panel simulator for an automatic FOUP and FOSB bagging cell: a live top-view mimic of the load port, cobot, bag well, impulse sealer and output conveyor, with start, stop, reset, manual jog, recipe and alarm screens. Grey ISA-101 style industrial HMI with a vacuum and nitrogen purge trend. Similar to a SCADA or PLC touch panel screen.">
+<meta name="claude:search" content="Operator panel simulator for an automatic FOUP bagging cell with an input and an output load port at 900 mm, SEMI E84 hand-off lamps for OHT and AGV, and SECS/GEM online remote control from the fab host. Live top-view mimic: cobot, PE inner bag fold, ALU outer bag vacuum and nitrogen purge, impulse seal, label on the FOUP back plate. Grey ISA-101 style industrial HMI with start, stop, reset, manual, recipe, alarm and host screens. Similar to a SCADA or PLC touch panel screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: an operator touch panel beside a fab tool, calm until something is wrong
    IDEA ISA-101 high-performance HMI: grey process mimic, colour reserved for state and alarms
-   PICTURE live top view of the cell: carrier token travels load port -> bag well -> conveyor, robot arm follows
+   PICTURE live top view of the cell: carrier token travels input LP -> PE + ALU bags -> output LP, robot arm follows
    COLOUR panel grey ground, near-black ink, process blue for active, alarm red, warning amber
    TYPE IBM Plex Sans for UI, Plex Mono for live values
-   LAYOUT laptop: status bar, mimic 60% left + sequence/values right, tabs under; phone: bar, mimic, controls, tabs */
-:root{color-scheme:light dark;--bg:light-dark(#d9dcdf,#16191c);--panel:light-dark(#e9ebed,#1f2327);--edge:light-dark(#b7bcc1,#363c42);--ink:light-dark(#121416,#e8eaec);--mute:light-dark(#4d555c,#9aa3ab);--act:light-dark(#1f5fbf,#5b9bff);--alm:#d4202c;--wrn:#e7a100;--ok:light-dark(#1f7a4d,#46c08a);--shape:light-dark(#c4c8cc,#2c3237);--shape2:light-dark(#a9afb5,#424a51)}
+   LAYOUT laptop: status bar, mimic 60% left + sequence/E84/values right, tabs under; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#d9dcdf,#16191c);--panel:light-dark(#e9ebed,#1f2327);--edge:light-dark(#b7bcc1,#363c42);--ink:light-dark(#121416,#e8eaec);--mute:light-dark(#4d555c,#9aa3ab);--act:light-dark(#1f5fbf,#5b9bff);--alm:#d4202c;--wrn:#e7a100;--ok:light-dark(#1f7a4d,#46c08a);--shape:light-dark(#c4c8cc,#2c3237);--shape2:light-dark(#a9afb5,#424a51);--pe:light-dark(#2b8fb3,#6cc6e6);--alu:light-dark(#8a9097,#c9ced3)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(16px,2vw);background:var(--panel);border-bottom:1px solid var(--edge)}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px max(16px,2vw);background:var(--panel);border-bottom:1px solid var(--edge)}
 header h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
-.pill{padding:4px 12px;border-radius:999px;border:1px solid var(--edge);font-weight:600;font-size:14px;white-space:nowrap}
+.pill{padding:4px 12px;border-radius:999px;border:1px solid var(--edge);font-weight:600;font-size:14px;white-space:nowrap;background:none;color:var(--ink);min-height:0;font-family:inherit}
 .pill.auto{background:var(--act);color:#fff;border-color:var(--act)}
 .pill.alarm{background:var(--alm);color:#fff;border-color:var(--alm);animation:blink 1s steps(2) infinite}
 .pill.manual{background:var(--wrn);color:#111;border-color:var(--wrn)}
+.pill.remote{border-color:var(--ok);color:var(--ok)}
 @keyframes blink{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.pill.alarm{animation:none}}
 .kpi{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
 .kpi div{font-size:13px;color:var(--mute)}.kpi b{display:block;color:var(--ink);font:500 18px "IBM Plex Mono",monospace;white-space:nowrap}
-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;padding:12px max(16px,2vw)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;padding:12px max(16px,2vw)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:12px}
 .card h2{font-size:15px;margin:0 0 8px;font-weight:600}
+.card h2+h2,.card .sub{margin-top:12px}
 #mimic{width:100%;height:auto;display:block}
-#mimic text{font:500 36px "IBM Plex Sans",sans-serif;fill:var(--mute)}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#mimic text{font:500 34px "IBM Plex Sans",sans-serif;fill:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:5px;border:1px solid var(--edge);background:light-dark(#f6f7f8,#2a2f34);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--act)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--act);outline-offset:2px}
 button:active{transform:translateY(1px)}
@@ -45,15 +47,27 @@ button.stop{background:light-dark(#f6f7f8,#2a2f34);border-color:var(--alm);color
 button.rst{background:var(--act);color:#fff;border-color:var(--act)}
 button:disabled{opacity:.45;cursor:not-allowed}
 select,input{font:16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:5px;background:light-dark(#fff,#15181b);color:var(--ink)}
-ol.seq{list-style:none;margin:0;padding:0;columns:2;column-gap:14px;font-size:13.5px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}
+label.chk{display:flex;gap:6px;align-items:center;font-size:14px}
+ol.seq{list-style:none;margin:0;padding:0;columns:2;column-gap:14px;font-size:13px}
 @media(max-width:480px){ol.seq{columns:1}}
-ol.seq li{padding:3px 6px;border-left:3px solid transparent;break-inside:avoid;color:var(--mute)}
+ol.seq li{padding:2px 6px;border-left:3px solid transparent;break-inside:avoid;color:var(--mute)}
 ol.seq li.done{color:var(--ink)}ol.seq li.now{border-color:var(--act);background:color-mix(in srgb,var(--act) 14%,transparent);color:var(--ink);font-weight:600}
 ol.seq li.bad{border-color:var(--alm);background:color-mix(in srgb,var(--alm) 15%,transparent);color:var(--ink)}
-.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:10px}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px;margin-top:10px}
 .vals div{border:1px solid var(--edge);border-radius:5px;padding:6px 8px;font-size:13px;color:var(--mute)}
-.vals b{display:block;font:500 20px "IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap}
-.fig{position:relative;height:150px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.vals b{display:block;font:500 19px "IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap}
+.e84{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px}
+.e84 .grp{padding:8px}
+.e84 h3{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.e84 h3 span{font-weight:500;color:var(--mute);font-size:13px}
+.lamps{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px 2px;font:500 11px "IBM Plex Mono",monospace;color:var(--mute);text-align:center}
+.lamps span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lamps i{width:14px;height:14px;border-radius:50%;border:1px solid var(--edge)}
+.lamps i.on{background:var(--act);border-color:var(--act)}
+.lamps i.es{background:var(--ok);border-color:var(--ok)}
+.lamps .lbl{grid-column:1/-1;text-align:left;font-family:"IBM Plex Sans",sans-serif;font-size:12px;margin-top:2px}
+.fig{position:relative;height:140px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font:13px "IBM Plex Sans",sans-serif;fill:var(--mute)}
 nav{display:flex;flex-wrap:wrap;gap:6px;padding:0 max(16px,2vw)}
 nav button{border-radius:5px 5px 0 0;border-bottom:none;background:var(--bg)}
@@ -65,7 +79,8 @@ section.tab[hidden]{display:none}
 .grp h3{font-size:14px;margin:0 0 8px}
 .grp .ctl{margin-top:0}
 label.f{display:grid;grid-template-columns:minmax(0,1fr) 8.5em;gap:8px;align-items:center;font-size:14px;margin-bottom:6px}
-label.f input{width:100%}
+label.f input,label.f select{width:100%}
+@media(max-width:480px){label.f{grid-template-columns:minmax(0,1fr)}}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--edge);vertical-align:top}
@@ -77,6 +92,9 @@ tr.act td{color:var(--alm);font-weight:600}tr.wrn td{color:light-dark(#8a5d00,va
 .io i{width:12px;height:12px;border-radius:50%;border:1px solid var(--edge);flex:none}
 .io i.on{background:var(--act);border-color:var(--act)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.wait{border:2px solid var(--wrn);border-radius:6px;padding:8px 10px;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wait[hidden]{display:none}
+.wait p{margin:0;flex:1 1 14em;font-size:14px}
 </style>
 </head>
 <body>
@@ -84,6 +102,7 @@ tr.act td{color:var(--alm);font-weight:600}tr.wrn td{color:light-dark(#8a5d00,va
   <h1>Auto FOUP packer</h1>
   <span id="mode" class="pill">Stopped</span>
   <span class="pill mono" id="stepPill">Step 0</span>
+  <button class="pill" id="hostPill" title="GEM control state (click to change)">Host: Online remote</button>
   <div class="kpi">
     <div>Packed<b id="kGood">0</b></div>
     <div>Rejected<b id="kRej">0</b></div>
@@ -94,19 +113,26 @@ tr.act td{color:var(--alm);font-weight:600}tr.wrn td{color:light-dark(#8a5d00,va
 
 <main>
   <div class="card">
-    <h2 id="stepText">Idle - press START (homing)</h2>
-    <svg id="mimic" viewBox="-60 -80 1920 1560" role="img" aria-label="Top view of the packing cell with live carrier position"></svg>
+    <h2 id="stepText">Idle</h2>
+    <svg id="mimic" viewBox="-60 -50 2120 1820" role="img" aria-label="Top view of the packing cell with live carrier position"></svg>
+    <div class="wait" id="hostWait" hidden>
+      <p id="hostWaitText">Carrier read. Waiting for the host to proceed or cancel.</p>
+      <button class="go" id="wProceed">Proceed (as host)</button>
+      <button id="wCancel">Cancel carrier</button>
+    </div>
     <div class="ctl">
       <button class="go" id="bStart">Start</button>
       <button class="stop" id="bStop">Stop at end of cycle</button>
       <button class="rst" id="bReset">Reset</button>
-      <button id="bPlace">Place carrier on load port</button>
+      <button id="bPlace">Deliver carrier (OHT)</button>
+      <label class="chk"><input type="checkbox" id="autoFeed" checked> Auto OHT / AGV</label>
       <select id="fault" aria-label="Inject a simulated fault">
         <option value="">Simulate fault…</option>
-        <option value="leak">Bag leak (vacuum not reached)</option>
-        <option value="bag">Bag not opened</option>
+        <option value="leak">ALU bag leak (vacuum not reached)</option>
+        <option value="bag">PE bag not opened</option>
         <option value="robot">Robot fault</option>
         <option value="label">Barcode verify fail</option>
+        <option value="e84">E84 TP3 timeout on input LP</option>
         <option value="estop">E-stop pressed</option>
       </select>
     </div>
@@ -114,31 +140,51 @@ tr.act td{color:var(--alm);font-weight:600}tr.wrn td{color:light-dark(#8a5d00,va
   <div class="card">
     <h2>Sequence</h2>
     <ol class="seq" id="seq"></ol>
+    <h2 class="sub">Load ports (SEMI E84)</h2>
+    <div class="e84" id="e84"></div>
     <div class="vals" id="vals"></div>
-    <div class="fig"><svg id="trend" aria-label="Bag pressure trend, last 60 seconds"></svg></div>
+    <div class="fig"><svg id="trend" aria-label="ALU bag pressure trend, last 60 seconds"></svg></div>
   </div>
 </main>
 
 <nav role="tablist">
-  <button role="tab" data-t="manual" aria-selected="true">Manual</button>
+  <button role="tab" data-t="host" aria-selected="true">Host (SECS/GEM)</button>
+  <button role="tab" data-t="manual" aria-selected="false">Manual</button>
   <button role="tab" data-t="recipe" aria-selected="false">Recipe</button>
   <button role="tab" data-t="alarms" aria-selected="false">Alarms</button>
   <button role="tab" data-t="io" aria-selected="false">I/O</button>
 </nav>
-<section class="tab" id="t-manual">
+<section class="tab" id="t-host">
+  <div class="grid">
+    <div class="grp"><h3>Control state</h3>
+      <label class="f">GEM state<select id="ctlState"><option value="remote">Online remote</option><option value="local">Online local</option><option value="offline">Equipment offline</option></select></label>
+      <label class="f">Recipe (PPID)<select id="ppid"><option>PE+ALU_DEFAULT</option><option>PE+ALU_3PURGE</option><option>PE+ALU_NOLABEL</option></select></label>
+      <label class="f">Lot ID for label<input id="lot" value="LOT-A123" maxlength="24"></label>
+      <label class="chk"><input type="checkbox" id="autoHost" checked> Host answers automatically (2 s)</label>
+      <p class="note">HSMS passive on port 5000 (gateway IPC). In <b>Online remote</b> the local Start button is locked and the cell waits for PROCEED_WITH_CARRIER after each RFID read.</p>
+    </div>
+    <div class="grp"><h3>Remote commands (S2F41)</h3>
+      <div class="ctl" id="rcmd"></div>
+      <p class="note" id="rcmdMsg">HCACK replies appear here.</p>
+    </div>
+  </div>
+  <h3 style="font-size:14px;margin:14px 0 6px">Event reports to the host (S6F11), newest first</h3>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>CEID</th><th>Event</th><th>CarrierID</th></tr></thead><tbody id="ev"></tbody></table></div>
+</section>
+<section class="tab" id="t-manual" hidden>
   <p class="note" style="margin:0 0 10px">Manual moves need the key switch on MAN and the cell stopped. On the real cell, jog buttons are hold-to-run.</p>
   <div class="grid" id="manual"></div>
 </section>
 <section class="tab" id="t-recipe" hidden>
   <div class="grid">
-    <div class="grp"><h3>Bag and purge</h3><div id="rcpA"></div></div>
-    <div class="grp"><h3>Sealing and lift</h3><div id="rcpB"></div></div>
+    <div class="grp"><h3>ALU bag purge and seal</h3><div id="rcpA"></div></div>
+    <div class="grp"><h3>PE fold, lift and head</h3><div id="rcpB"></div></div>
   </div>
   <div class="ctl"><button class="rst" id="rSave">Download to PLC</button><button id="rDef">Restore defaults</button></div>
   <p class="note" id="rMsg">Values map 1:1 to "DB_HMI".Recipe (UDT_Recipe) in the PLC.</p>
 </section>
 <section class="tab" id="t-alarms" hidden>
-  <div class="scroll"><table><thead><tr><th>Time</th><th>No.</th><th>Alarm</th><th>Action</th></tr></thead><tbody id="alm"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>ALID</th><th>Alarm</th><th>Action</th></tr></thead><tbody id="alm"></tbody></table></div>
 </section>
 <section class="tab" id="t-io" hidden>
   <div class="io" id="io"></div>
@@ -148,82 +194,116 @@ tr.act td{color:var(--alm);font-weight:600}tr.wrn td{color:light-dark(#8a5d00,va
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEF={PurgeCycles:2,VacSetpoint_kPa:-60,VacFinal_kPa:-40,N2Fill_kPa:-5,VacTimeout_s:20,SealHeat_ms:1500,SealCool_ms:3000,SealTemp_C:180,LiftReceive_mm:360,LiftSeal_mm:300,LiftEject_mm:470,LiftSpeed_mms:120};
+const DEF={PurgeCycles:2,VacSetpoint_kPa:-60,VacFinal_kPa:-40,N2Fill_kPa:-5,VacTimeout_s:20,SealHeat_ms:1500,SealCool_ms:3000,SealTemp_C:180,FoldPress_ms:800,TuckTime_ms:400,LiftReceive_mm:330,LiftFold_mm:300,LiftSeal_mm:240,LiftLabel_mm:520,LiftEject_mm:520,HeadUp_mm:320,LiftSpeed_mms:120};
 let R={...DEF};
-try{Object.assign(R,JSON.parse(localStorage.getItem('afp-recipe')||'{}'))}catch(e){}
-const RA=[['PurgeCycles','Purge cycles',''],['VacSetpoint_kPa','Evacuate to','kPa'],['N2Fill_kPa','N2 fill to','kPa'],['VacFinal_kPa','Final level','kPa'],['VacTimeout_s','Vacuum timeout','s']];
-const RB=[['SealHeat_ms','Seal heat','ms'],['SealCool_ms','Seal cool','ms'],['SealTemp_C','Seal temperature','°C'],['LiftReceive_mm','Lift receive','mm'],['LiftSeal_mm','Lift seal','mm'],['LiftEject_mm','Lift eject','mm'],['LiftSpeed_mms','Lift speed','mm/s']];
-const ALM={0:['Safety circuit not OK','Release E-stop / close doors, then RESET'],3:['Robot fault or job timeout','See teach pendant; reset robot'],17:['Bag not opened / not detected','Check bag orientation and cup vacuum'],18:['Vacuum level not reached (bag leak)','Remove pack; check bag and nozzle'],22:['Barcode verify failed','Reject pack; reprint label'],24:['Bag magazine low','Prepare refill']};
-// sequence mirrors FB_PackerSeq step numbers
+try{Object.assign(R,JSON.parse(localStorage.getItem('afp-recipe-b')||'{}'))}catch(e){}
+const RA=[['PurgeCycles','Purge cycles',''],['VacSetpoint_kPa','Evacuate to','kPa'],['N2Fill_kPa','N2 fill to','kPa'],['VacFinal_kPa','Final level','kPa'],['VacTimeout_s','Vacuum timeout','s'],['SealHeat_ms','Seal heat','ms'],['SealCool_ms','Seal cool','ms'],['SealTemp_C','Seal temperature','°C']];
+const RB=[['TuckTime_ms','PE tuck dwell','ms'],['FoldPress_ms','PE fold press','ms'],['LiftReceive_mm','Lift receive','mm'],['LiftFold_mm','Lift PE fold','mm'],['LiftSeal_mm','Lift ALU seal','mm'],['LiftLabel_mm','Lift label','mm'],['LiftEject_mm','Lift eject (900 deck)','mm'],['HeadUp_mm','Bag head up','mm'],['LiftSpeed_mms','Lift speed','mm/s']];
+// ALID = PLC alarm bit + 1 (plc/alarms.csv)
+const ALM={1:['Safety circuit not OK','Release E-stop / close doors, then RESET'],4:['Robot fault or job timeout','See teach pendant; reset robot'],18:['Bag not opened / not detected (PE or ALU)','Check bag orientation and cup vacuum'],19:['Vacuum level not reached (ALU bag leak)','Remove pack; check bag and nozzle'],23:['Barcode verify failed','Reject pack; reprint label'],25:['PE or ALU bag magazine low','Prepare refill'],26:['Cycle aborted by host','Clear the well; RESET; re-home'],27:['Input LP E84 handshake error','Check OHT and optical PIO; RESET']};
+const EVN={1001:'InPort_CarrierArrived',1002:'InPort_CarrierIDRead',1003:'InPort_WaitingForHost',1004:'InPort_CarrierRemoved',1010:'PackStarted',1011:'OuterBag_ALU_Opened',1012:'InnerBag_PE_Opened',1013:'CarrierInInnerBag',1020:'InnerBag_PE_Folded',1030:'OuterBag_ALU_Sealed',1040:'LabelApplied_BackPlate',1041:'LabelVerified_OK',1042:'LabelVerified_NG',1050:'PackAtOutPort',1051:'OutPort_PackRemoved',1060:'E84_TransferStarted_InPort',1061:'E84_LoadComplete_InPort',1062:'E84_TransferStarted_OutPort',1063:'E84_UnloadComplete',1070:'ProcessStateChanged',1080:'CycleAborted',1102:'RemoteCommandAccepted'};
+// sequence mirrors FB_PackerSeq (plc/AFP_Main.scl) step numbers: [step, text, duration s (0 = condition), CE at end]
 const S=[
- [10,'Homing',2.5],[20,'Wait for carrier',0],[25,'Read carrier ID (RFID)',1.2],[30,'Robot: bag to well',6],[35,'Open bag mouth',2],
- [40,'Lift to receive',1.5],[45,'Robot: carrier to bag',9],[50,'Lift to seal position',1],[55,'Gather bag mouth',1.5],[60,'Insert nozzle',1],
- [65,'Evacuate',0],[66,'N2 purge fill',0],[67,'Final vacuum',0],[70,'Impulse seal',0],[75,'Open jaws and clamp',1],
- [80,'Lift to conveyor level',1.5],[85,'Push to conveyor',2],[87,'Pusher back, lift down',1.5],[90,'Print and apply label',4],[92,'Verify barcode',1],[95,'Convey to unload',3]];
-const st={step:0,t:0,mode:'stop',carrier:false,carrierAt:'none',vac:0,purge:0,good:0,rej:0,last:null,cycT:0,running:false,stopReq:false,alarm:null,fault:'',bags:23,trend:[],log:[],lift:0,robot:'home'};
-const io={LP_Present:0,LP_Placed:0,WELL_BagDetect:0,WELL_CarrierIn:0,BOA_Extended:0,CLAMP_Closed:0,NOZ_Extended:0,SEAL_JawClosed:0,PUSH_Extended:0,CONV_Infeed:0,CONV_End:0,Y_NozVac:0,Y_NozN2:0,ROPEX_Start:0,R_Busy:0,SAF_OK:1,CDA_PressOK:1,N2_PressOK:1,MAG_BagLow:0};
-const now=()=>{const d=new Date();return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+ [10,'Homing',2.5],[20,'Wait for carrier (E84)',0],[25,'Read carrier ID (RFID)',1.2,1002],[27,'Wait for host',0],
+ [30,'Robot: ALU bag to head',5],[32,'Open ALU mouth',1.5,1011],[34,'Robot: PE bag into ALU',5],[36,'Open PE mouth',1.5,1012],
+ [40,'Lift to receive',1.5],[45,'Robot: FOUP into PE bag',8,1013],[50,'Lift to fold level',1],[52,'Release PE mouth',0.6],
+ [54,'PE tuck sides',1],[56,'PE fold over top',1],[58,'PE fold press',1],[59,'Fold tools home',0.8,1020],
+ [60,'Lift to seal level',1],[62,'Gather ALU mouth',1.2],[64,'Insert nozzle',0.8],[65,'Evacuate',0],[66,'N2 purge fill',0],[67,'Final vacuum',0],
+ [70,'Impulse seal ALU',0],[75,'Open jaws and clamp',1,1030],[78,'Bag head up',2],[80,'Lift to label level',1.5],
+ [82,'Label on back plate',4,1040],[84,'Verify barcode',1,1041],[86,'Wait output LP free',0],[88,'Lift to 900 deck',1.5],
+ [90,'Push to output LP',2],[92,'Seat at stopper',2,1050],[94,'Lift down, head down',2]];
+const st={step:0,t:0,mode:'stop',ctl:'remote',carrier:null,out:null,vac:0,purge:0,good:0,rej:0,last:null,cycT:0,running:false,stopReq:false,alarm:null,fault:'',bagsPE:23,bagsALU:21,trend:[],log:[],ev:[],lift:0,head:0,robot:'home',hostAns:null,cid:'',nextId:4120};
+// E84 signals per port: active side (OHT/AGV) and passive side (packer)
+const E84=()=>({VALID:0,CS_0:0,TR_REQ:0,BUSY:0,COMPT:0,L_REQ:0,U_REQ:0,READY:0,HO_AVBL:1,ES:1,state:'Idle',job:null,t:0});
+const P={in:E84(),out:E84()};
+const io={IN_Present:0,IN_Placed1_3:0,HEAD_ALU_Detect:0,HEAD_PE_Detect:0,ALU_CupVacOK:0,PE_CupVacOK:0,ALUO_Extended:0,PEO_Extended:0,TUCK_Work:0,FOLD_Work:0,HD_Down:0,WELL_CarrierIn:0,CLAMP_Closed:0,NOZ_Extended:0,SEAL_JawClosed:0,LBL_BackFace:0,PUSH_Extended:0,OUT_Entry:0,OUT_Seated:0,OUT_StopperUp:1,Y_NozVac:0,Y_NozN2:0,ROPEX_Start:0,R_Busy:0,R_E84Lock:0,SAF_OK:1,CDA_PressOK:1,N2_PressOK:1,MAG_PE_Low:0,MAG_ALU_Low:0,KEY_AMHS_Auto:1};
+const now=()=>new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function ce(n,id){st.ev.unshift({t:now(),n,c:id!==undefined?id:st.carrier?st.carrier.id:(st.out?st.out.id:'')});if(st.ev.length>60)st.ev.pop();renderEv()}
 function raise(n){if(st.alarm!==null)return;st.alarm=n;st.running=false;st.log.unshift({t:now(),n,act:true});renderAlarms()}
 function go(s){st.step=s;st.t=0}
+const remote=()=>st.ctl==='remote';
 
-// ---------- mimic (top view, front at bottom: svg y = 1400 - Y)
+// ---------- mimic (top view, front / AMHS side at bottom: svg y = 1600 - Y)
 const M=$('mimic');
-const Y=y=>1400-y;
-function rect(x0,y0,x1,y1,cls,extra=''){return `<rect x="${x0}" y="${Y(y1)}" width="${x1-x0}" height="${y1-y0}" ${cls} ${extra}/>`}
+const Y=y=>1600-y;
+function rect(x0,y0,x1,y1,a){return `<rect x="${x0}" y="${Y(y1)}" width="${x1-x0}" height="${y1-y0}" ${a}/>`}
 function drawStatic(){
   const sh='fill="var(--shape)" stroke="var(--shape2)" stroke-width="3"';
-  let s=`<rect x="0" y="0" width="1800" height="1400" fill="none" stroke="var(--mute)" stroke-width="8"/>`;
-  s+=rect(150,950,750,1330,sh)+`<text x="450" y="${Y(1355)}" text-anchor="middle">Bag magazine</text>`;
-  s+=rect(150,180,550,580,sh)+`<text x="350" y="${Y(150)+26}" text-anchor="middle">Load port</text>`;
-  s+=`<circle cx="350" cy="${Y(380)}" r="12" fill="var(--shape2)"/>`;
-  s+=rect(1190,530,1710,990,sh)+`<text x="1450" y="${Y(1060)}" text-anchor="middle">Bag well</text>`;
-  s+=rect(1200,40,1700,500,sh);for(let y=70;y<480;y+=60)s+=rect(1215,y-6,1685,y+6,'fill="var(--shape2)"');
-  s+=`<text x="1450" y="${Y(10)+30}" text-anchor="middle">Output conveyor</text>`;
-  s+=rect(1040,60,1190,420,sh)+`<text x="1115" y="${Y(440)}" text-anchor="middle">Label</text>`;
-  s+=`<circle cx="900" cy="${Y(820)}" r="95" fill="var(--shape)" stroke="var(--shape2)" stroke-width="4"/>`;
-  s+=`<text x="900" y="${Y(820)+150}" text-anchor="middle">Cobot</text>`;
-  s+=`<line x1="20" y1="${Y(-10)}" x2="600" y2="${Y(-10)}" stroke="var(--wrn)" stroke-width="10" stroke-dasharray="20 14"/>`;
-  s+=`<text x="300" y="${Y(-40)+14}" text-anchor="middle">Light curtain</text>`;
+  let s=`<rect x="0" y="0" width="2000" height="1600" fill="none" stroke="var(--mute)" stroke-width="8"/>`;
+  s+=rect(150,1290,1100,1410,sh)+rect(150,1440,1100,1560,sh);
+  s+=`<text x="1120" y="${Y(1350)+12}">PE bags</text><text x="1120" y="${Y(1500)+12}">ALU bags</text>`;
+  s+=rect(150,200,570,600,sh)+`<text x="600" y="${Y(400)+12}">Input LP · 900</text>`;
+  for(const [x,y] of [[300,480],[420,480],[360,300]])s+=`<circle cx="${x}" cy="${Y(y)}" r="12" fill="var(--shape2)"/>`;
+  s+=rect(1390,30,1910,570,sh);for(let y=70;y<560;y+=60)s+=rect(1405,y-6,1895,y+6,'fill="var(--shape2)"');
+  s+=`<text x="1360" y="${Y(300)+12}" text-anchor="end">Output LP · 900</text>`;
+  s+=rect(1410,730,1890,1190,sh)+`<text x="1650" y="${Y(730)+40}" text-anchor="middle">Well + bag head</text>`;
+  s+=rect(1490,1290,1810,1560,sh)+`<text x="1650" y="-12" text-anchor="middle">Label → back plate</text>`;
+  s+=`<circle cx="1000" cy="${Y(900)}" r="95" fill="var(--shape)" stroke="var(--shape2)" stroke-width="4"/>`;
+  s+=`<text x="1000" y="${Y(900)+150}" text-anchor="middle">Cobot</text>`;
+  for(const [a,b] of [[150,570],[1390,1910]])s+=`<line x1="${a}" y1="${Y(-15)}" x2="${b}" y2="${Y(-15)}" stroke="var(--wrn)" stroke-width="10" stroke-dasharray="20 14"/>`;
+  s+=`<text x="1000" y="${Y(-60)+10}" text-anchor="middle">AMHS side (OHT / AGV)</text>`;
   s+=`<g id="dyn"></g>`;
   M.innerHTML=s;
 }
 drawStatic();
-const POS={lp:[350,380],well:[1450,760],conv:[1450,300],end:[1450,110],home:[900,1050],mag:[450,1130],grip:null};
+const POS={lp:[360,400],well:[1650,960],entry:[1650,560],out:[1650,300],home:[1000,1150],pe:[700,1350],alu:[700,1500],lbl:[1650,1240]};
+function carrierSvg(c,p){
+  // FOUP 426 x 355 top view; door bar shows the door side, the label shows on the back plate side
+  const [x,y]=p,dy=c.rot?-1:1; // rot: back plate faces +Y (label side)
+  let s='';
+  if(c.alu)s+=`<rect x="${x-243}" y="${Y(y+208)}" width="486" height="416" rx="50" fill="none" stroke="var(--alu)" stroke-width="18"/>`;
+  if(c.pe)s+=`<rect x="${x-228}" y="${Y(y+193)}" width="456" height="386" rx="46" fill="none" stroke="var(--pe)" stroke-width="8" ${c.fold?'':'stroke-dasharray="18 10"'}/>`;
+  s+=`<rect x="${x-213}" y="${Y(y+178)}" width="426" height="355" rx="40" style="fill:light-dark(#3b3f45,#8b939b)"/>`;
+  const doorY=y+dy*170;s+=`<rect x="${x-180}" y="${Y(doorY)-7}" width="360" height="14" fill="var(--wrn)"/>`;
+  if(c.label){const ly=y-dy*150;s+=`<rect x="${x-60}" y="${Y(ly)-20}" width="120" height="40" fill="#fff" stroke="var(--ink)" stroke-width="3"/>`}
+  s+=`<text x="${x}" y="${Y(y)+12}" text-anchor="middle" style="fill:#fff;font-weight:600">${esc(c.id)}</text>`;
+  return s;
+}
 function drawDyn(){
-  const d=$('dyn');let s='';
-  const tgt=POS[st.robot]||POS.home;
-  const busy=io.R_Busy;
-  s+=`<line x1="900" y1="${Y(820)}" x2="${tgt[0]}" y2="${Y(tgt[1])}" stroke="${busy?'var(--act)':'var(--shape2)'}" stroke-width="44" stroke-linecap="round"/>`;
+  let s='';
+  const tgt=POS[st.robot]||POS.home,busy=io.R_Busy;
+  s+=`<line x1="1000" y1="${Y(900)}" x2="${tgt[0]}" y2="${Y(tgt[1])}" stroke="${busy?'var(--act)':'var(--shape2)'}" stroke-width="44" stroke-linecap="round"/>`;
   s+=`<circle cx="${tgt[0]}" cy="${Y(tgt[1])}" r="40" fill="${busy?'var(--act)':'var(--shape2)'}"/>`;
   const sealOn=io.SEAL_JawClosed,heat=io.ROPEX_Start;
-  for(const dy of [-60,60]){const yy=760+(sealOn?dy/3:dy);s+=rect(1130,yy-15,1770,yy+15,`fill="${heat?'var(--alm)':sealOn?'var(--act)':'var(--shape2)'}"`)}
-  if(io.BOA_Extended)for(const yy of [520,1000])s+=rect(1300,yy-12,1600,yy+12,'fill="var(--act)"');
-  if(st.carrier){
-    const p=POS[st.carrierAt]||POS.lp;
-    const bag=['well','conv','end'].includes(st.carrierAt)&&st.step>=55||st.carrierAt==='conv'||st.carrierAt==='end';
-    s+=`<rect x="${p[0]-213}" y="${Y(p[1]+178)}" width="426" height="355" rx="40" style="fill:light-dark(#3b3f45,#8b939b)" stroke="${bag?'var(--act)':'none'}" stroke-width="${bag?14:0}"/>`;
-    s+=`<rect x="${p[0]-180}" y="${Y(p[1]-178)-4}" width="360" height="14" fill="var(--wrn)"/>`;
-    s+=`<text x="${p[0]}" y="${Y(p[1])+10}" text-anchor="middle" style="fill:#fff;font-weight:600">${bag?'Bagged':'FOUP'}</text>`;
-  }
-  if(st.alarm!==null)s+=`<rect x="-40" y="-60" width="1880" height="1520" fill="none" stroke="var(--alm)" stroke-width="16"/>`;
-  d.innerHTML=s;
+  for(const dy of [-60,60]){const yy=960+(sealOn?dy/3:dy)*(st.head>50?0:1);if(st.head<50)s+=rect(1330,yy-15,1970,yy+15,`fill="${heat?'var(--alm)':sealOn?'var(--act)':'var(--shape2)'}"`)}
+  if(io.ALUO_Extended)for(const yy of [720,1200])s+=rect(1500,yy-12,1800,yy+12,'fill="var(--alu)"');
+  if(io.PEO_Extended)for(const yy of [745,1175])s+=rect(1530,yy-10,1770,yy+10,'fill="var(--pe)"');
+  if(io.FOLD_Work||io.TUCK_Work)for(const xx of [1420,1880])s+=rect(xx-12,850,xx+12,1070,'fill="var(--act)"');
+  if(io.LBL_BackFace&&st.step===82)s+=rect(1610,1180,1690,1290,'fill="var(--act)"');
+  if(io.PUSH_Extended)s+=rect(1450,1150,1850,1180,'fill="var(--act)"');
+  if(st.carrier)s+=carrierSvg(st.carrier,st.carrier.pos);
+  if(st.out)s+=carrierSvg(st.out,st.out.pos);
+  for(const [k,x] of [['in',360],['out',1650]]){const p=P[k];if(p.state!=='Idle'){
+    s+=`<rect x="${x-130}" y="${Y(-90)}" width="260" height="60" rx="8" fill="var(--act)"/><text x="${x}" y="${Y(-120)+10}" text-anchor="middle" style="fill:#fff">${k==='in'?'OHT':'AGV'}</text>`}}
+  if(st.alarm!==null)s+=`<rect x="-40" y="-130" width="2080" height="1760" fill="none" stroke="var(--alm)" stroke-width="16"/>`;
+  $('dyn').innerHTML=s;
 }
 
-// ---------- sequence list & values
+// ---------- sequence list, E84 lamps & values
 $('seq').innerHTML=S.map(([n,t])=>`<li data-n="${n}"><span class="mono">${n}</span> ${esc(t)}</li>`).join('');
+const EA=['VALID','CS_0','TR_REQ','BUSY','COMPT'],EP=['L_REQ','U_REQ','READY','HO_AVBL','ES'];
+function renderE84(){
+  $('e84').innerHTML=[['in','Input LP'],['out','Output LP']].map(([k,n])=>{const p=P[k];
+    const l=a=>a.map(x=>`<span><i class="${p[x]?(x==='ES'||x==='HO_AVBL'?'es':'on'):''}"></i>${x}</span>`).join('');
+    return `<div class="grp"><h3>${n}<span>${esc(p.state)}</span></h3><div class="lamps"><span class="lbl">${k==='in'?'OHT / AGV':'AGV'} → packer</span>${l(EA)}<span class="lbl">packer → ${k==='in'?'OHT / AGV':'AGV'}</span>${l(EP)}</div></div>`}).join('');
+}
 function renderSeq(){
   for(const li of $('seq').children){const n=+li.dataset.n;li.className=n===st.step?(st.alarm!==null?'bad':'now'):(st.running||st.alarm!==null)&&n<st.step&&n>20?'done':''}
   $('stepPill').textContent='Step '+(st.alarm!==null?900:st.step);
   const cur=S.find(s=>s[0]===st.step);
-  $('stepText').textContent=st.alarm!==null?'ALARM - fix cause, press RESET':st.step===0?'Idle - press START (homing)':cur?cur[1]+(st.step===66||st.step===65?` (cycle ${st.purge+1} of ${R.PurgeCycles})`:''):'';
+  $('stepText').textContent=st.alarm!==null?'ALARM - fix cause, press RESET':st.step===0?(remote()?'Idle - waiting for host START':'Idle - press START'):cur?cur[1]+(st.step===66||st.step===65?` (cycle ${st.purge+1} of ${R.PurgeCycles})`:''):'';
   const m=$('mode');m.className='pill '+(st.alarm!==null?'alarm':st.mode==='manual'?'manual':st.running?'auto':'');
   m.textContent=st.alarm!==null?'Alarm':st.mode==='manual'?'Manual':st.running?'Auto':'Stopped';
-  $('vals').innerHTML=[['Bag pressure',st.vac.toFixed(1)+' kPa'],['Seal temp',(io.ROPEX_Start?R.SealTemp_C:28).toFixed(0)+' °C'],['Lift Z',st.lift.toFixed(0)+' mm'],['Cycle time',st.cycT.toFixed(1)+' s'],['Bags left',st.bags],['CDA','0.55 MPa']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+  const hp=$('hostPill');hp.textContent='Host: '+{remote:'Online remote',local:'Online local',offline:'Offline'}[st.ctl];hp.className='pill'+(remote()?' remote':'');
+  $('vals').innerHTML=[['ALU bag',st.vac.toFixed(1)+' kPa'],['Seal temp',(io.ROPEX_Start?R.SealTemp_C:28).toFixed(0)+' °C'],['Lift Z',st.lift.toFixed(0)+' mm'],['Head Z',st.head.toFixed(0)+' mm'],['Cycle',st.cycT.toFixed(1)+' s'],['PE / ALU bags',st.bagsPE+' / '+st.bagsALU]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
   $('kGood').textContent=st.good;$('kRej').textContent=st.rej;
   $('kCyc').textContent=st.last?st.last.toFixed(1)+' s':'-';
   $('kUph').textContent=st.last?Math.floor(3600/st.last)+' /h':'-';
-  $('bStart').disabled=st.running||st.alarm!==null;
-  renderIO();
+  $('bStart').disabled=st.running||st.alarm!==null||remote();
+  $('bStart').title=remote()?'Locked: host has control (Online remote)':'';
+  const w=st.step===27&&st.alarm===null;$('hostWait').hidden=!w;
+  if(w)$('hostWaitText').textContent=`Carrier ${st.carrier?st.carrier.id:''} read. Waiting for the host: PROCEED_WITH_CARRIER or CANCEL_CARRIER.`;
+  renderE84();renderIO();
 }
 const tr=$('trend');
 function drawTrend(){
@@ -233,50 +313,81 @@ function drawTrend(){
   s+=`<line x1="${l}" x2="${W-r}" y1="${y(R.VacSetpoint_kPa)}" y2="${y(R.VacSetpoint_kPa)}" stroke="var(--act)" stroke-dasharray="4 4"/>`;
   const pts=st.trend.map((v,i)=>`${x(i+600-st.trend.length).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   s+=`<polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
-  s+=`<text x="${l}" y="${H-5}">Bag pressure kPa, last 60 s (dashed: evacuation setpoint)</text>`;
+  s+=`<text x="${l}" y="${H-5}">ALU bag pressure kPa, last 60 s (dashed: evacuation setpoint)</text>`;
   tr.innerHTML=s;
 }
-const roT=new ResizeObserver(drawTrend);roT.observe(tr);
+new ResizeObserver(drawTrend).observe(tr);
+
+// ---------- E84 handshake model (passive side = packer). job: 'load' or 'unload'
+const LOAD=[['VALID',1,'VALID on'],['L_REQ',1,'L_REQ'],['TR_REQ',1,'TR_REQ'],['READY',1,'READY'],['BUSY',1,'BUSY: transfer'],['xfer',1,'Carrier moving'],['L_REQ',0,'Carrier seated'],['BUSY',0,'BUSY off'],['TR_REQ',0,''],['COMPT',1,'COMPT'],['READY',0,'READY off'],['VALID',0,''],['COMPT',0,'Done']];
+const UNLOAD=LOAD.map(([k,v,t])=>[k==='L_REQ'?'U_REQ':k,v,t.replace('Carrier seated','Carrier lifted off')]);
+function e84start(k,job){const p=P[k];if(p.job||!p.HO_AVBL||!io.KEY_AMHS_Auto)return false;p.job=job;p.i=0;p.t=0;p.CS_0=1;p.state=job==='load'?'Load':'Unload';p.cid=k==='out'?(st.out?st.out.id:''):(st.carrier?st.carrier.id:'');ce(k==='in'?1060:1062,p.cid);return true}
+function e84tick(k,dt){const p=P[k];if(!p.job)return;p.t+=dt;if(p.t<0.45)return;
+  if(k==='in'&&st.fault==='e84'&&p.i===4){st.fault='';$('fault').value='';p.HO_AVBL=0;p.ES=1;p.job=null;p.state='Error TP3';
+    for(const x of EA)p[x]=0;for(const x of ['L_REQ','U_REQ','READY'])p[x]=0;raise(27);return}
+  const seq=p.job==='load'?LOAD:UNLOAD,[sig,v,txt]=seq[p.i];p.t=0;if(txt)p.state=txt;
+  if(sig==='xfer'){
+    if(k==='in'&&p.job==='load'){st.carrier={id:'FOUP'+(st.nextId++),pos:POS.lp,rot:false};p.cid=st.carrier.id}
+    if(k==='in'&&p.job==='unload'){st.carrier=null}
+    if(k==='out'){st.out=null}
+  }else p[sig]=v;
+  if(++p.i>=seq.length){const j=p.job;p.job=null;p.CS_0=0;p.state='Idle';
+    if(k==='in'&&j==='load'){ce(1061)}else{ce(1063,p.cid);ce(k==='in'?1004:1051,p.cid)}}
+}
 
 // ---------- simulation tick (100 ms)
 function setIO(){
   const s=st.step,c=st.carrier;
-  io.LP_Present=io.LP_Placed=+(c&&st.carrierAt==='lp');
-  io.WELL_BagDetect=+(s>=35&&s<80);io.BOA_Extended=+(s>=35&&s<55);io.WELL_CarrierIn=+(c&&st.carrierAt==='well');
-  io.CLAMP_Closed=+(s>=55&&s<75);io.NOZ_Extended=+(s>=60&&s<70||s===70&&st.t<0.3);io.SEAL_JawClosed=+(s===70);
-  io.PUSH_Extended=+(s===85&&st.t>1);io.CONV_Infeed=+(c&&st.carrierAt==='conv');io.CONV_End=+(c&&st.carrierAt==='end');
+  io.IN_Present=io.IN_Placed1_3=+(!!c&&c.pos===POS.lp);
+  io.HEAD_ALU_Detect=+(s>=32&&s<62);io.ALUO_Extended=+(s>=32&&s<62);io.ALU_CupVacOK=io.ALUO_Extended;
+  io.HEAD_PE_Detect=+(s>=36&&s<52);io.PEO_Extended=+(s>=36&&s<52);io.PE_CupVacOK=io.PEO_Extended;
+  io.TUCK_Work=+(s===54||s===56);io.FOLD_Work=+(s===56||s===58);io.HD_Down=+(s===58);
+  io.WELL_CarrierIn=+(!!c&&c.pos===POS.well);io.CLAMP_Closed=+(s>=62&&s<75);io.NOZ_Extended=+(s>=64&&s<70||s===70&&st.t<0.3);io.SEAL_JawClosed=+(s===70);
+  io.LBL_BackFace=+(s===82||s===84);io.PUSH_Extended=+(s===90&&st.t>0.8);
+  io.OUT_Entry=+(!!st.out&&st.out.pos===POS.entry);io.OUT_Seated=+(!!st.out&&st.out.pos===POS.out);io.OUT_StopperUp=+(P.out.job===null);
   io.Y_NozVac=+(s===65||s===67);io.Y_NozN2=+(s===66);io.ROPEX_Start=+(s===70&&st.t>0.3&&st.t<0.3+R.SealHeat_ms/1000);
-  io.R_Busy=+(s===10||s===30||s===45);io.MAG_BagLow=+(st.bags<5);
+  io.R_Busy=+(s===10||s===30||s===34||s===45);io.R_E84Lock=+(P.in.job!==null);io.MAG_PE_Low=+(st.bagsPE<5);io.MAG_ALU_Low=+(st.bagsALU<5);
+  // E84 port availability (FB_E84Port EnableLoad / EnableUnload)
+  P.in.HO_AVBL=+(P.in.state!=='Error TP3'&&st.alarm===null);P.out.HO_AVBL=+(st.alarm===null||P.out.job!==null);
 }
 function tick(){
   const dt=0.1;
+  e84tick('in',dt);e84tick('out',dt);
+  if($('autoFeed').checked){
+    if(st.running&&st.step===20&&!st.carrier&&!P.in.job&&st.t>1.5)e84start('in','load');
+    if(st.out&&st.out.pos===POS.out&&!P.out.job&&(st.out.wait=(st.out.wait||0)+dt)>4)e84start('out','unload');
+  }
   if(st.running&&st.alarm===null){
     st.t+=dt;if(st.step>20)st.cycT+=dt;
     const s=st.step,cur=S.find(x=>x[0]===s),done=cur&&cur[2]&&st.t>=cur[2];
-    // robot target
-    st.robot=s===30?(st.t<3?'mag':'well'):s===45?(st.t<4?'lp':'well'):'home';
-    if(s===45&&st.t>=4)st.carrierAt='well';
-    // lift
-    const tgtZ=s>=80&&s<87?R.LiftEject_mm:s>=50&&s<80?R.LiftSeal_mm:s>=40?R.LiftReceive_mm:0;
+    st.robot=s===30?(st.t<2.5?'alu':'well'):s===34?(st.t<2.5?'pe':'well'):s===45?(st.t<3.5?'lp':'well'):'home';
+    if(s===45&&st.t>=3.5&&st.carrier.pos===POS.lp){Object.assign(st.carrier,{pos:POS.well,rot:true,pe:true,alu:true});ce(1004)}
+    if(s===59&&st.carrier)st.carrier.fold=true;
+    if(s===82&&st.t>2&&st.carrier)st.carrier.label=true;
+    const tgtZ=s>=88&&s<94?R.LiftEject_mm:s>=80&&s<88?R.LiftLabel_mm:s>=60&&s<80?R.LiftSeal_mm:s>=50&&s<60?R.LiftFold_mm:s>=40?R.LiftReceive_mm:0;
     st.lift+=Math.sign(tgtZ-st.lift)*Math.min(Math.abs(tgtZ-st.lift),R.LiftSpeed_mms*dt*2);
-    // vacuum dynamics
+    const tgtH=s>=78&&s<94?R.HeadUp_mm:0;st.head+=Math.sign(tgtH-st.head)*Math.min(Math.abs(tgtH-st.head),150*dt*2);
     if(s===65||s===67){const floor=st.fault==='leak'?-35:-92;st.vac+=(floor-st.vac)*0.12}
     else if(s===66){st.vac+=(1-st.vac)*0.25}
     else if(s<60||s>70){st.vac+=(0-st.vac)*0.3}
     if(s===10&&done){go(20)}
-    else if(s===20){if(st.stopReq){st.running=false;st.stopReq=false;go(0)}else if(st.carrier&&st.carrierAt==='lp'&&st.t>2){st.cycT=0;st.purge=0;go(25)}}
-    else if(s===25&&done)go(30);
-    else if(s===30){if(st.fault==='robot'&&st.t>2){st.fault='';$('fault').value='';raise(3)}else if(done){st.bags--;go(35)}}
-    else if(s===35){if(st.fault==='bag'&&st.t>1.5){st.fault='';$('fault').value='';raise(17)}else if(done)go(40)}
-    else if(s===65){if(st.vac<=R.VacSetpoint_kPa)go(st.purge<R.PurgeCycles?66:67);else if(st.t>R.VacTimeout_s/4){st.fault='';$('fault').value='';raise(18)}}
+    else if(s===20){if(st.stopReq){st.running=false;st.stopReq=false;go(0)}
+      else if(st.carrier&&st.carrier.pos===POS.lp&&!P.in.job&&st.t>1){st.cycT=0;st.purge=0;ce(1001);go(25)}}
+    else if(s===25&&done){ce(1002);if(remote()){ce(1003);st.hostAns=$('autoHost').checked?2:null;go(27)}else go(30)}
+    else if(s===27){if(st.hostAns!==null&&st.t>=st.hostAns)hostProceed(true)}
+    else if(s===30){if(st.fault==='robot'&&st.t>2){st.fault='';$('fault').value='';raise(4)}else if(done){st.bagsALU--;go(32)}}
+    else if(s===34&&done){st.bagsPE--;go(36)}
+    else if(s===36){if(st.fault==='bag'&&st.t>1){st.fault='';$('fault').value='';raise(18)}else if(done){ce(1012);go(40)}}
+    else if(s===65){if(st.vac<=R.VacSetpoint_kPa)go(st.purge<R.PurgeCycles?66:67);else if(st.t>R.VacTimeout_s/4){st.fault='';$('fault').value='';raise(19)}}
     else if(s===66){if(st.vac>=R.N2Fill_kPa){st.purge++;go(65)}}
     else if(s===67){if(st.vac<=R.VacFinal_kPa)go(70)}
     else if(s===70){if(st.t>=0.3+(R.SealHeat_ms+R.SealCool_ms)/1000)go(75)}
-    else if(s===85&&st.t>1.2&&st.carrierAt==='well')st.carrierAt='conv';
-    else if(s===90&&done)go(92);
-    else if(s===92&&done){if(st.fault==='label'){st.fault='';$('fault').value='';st.rej++;raise(22)}else go(95)}
-    else if(s===95){if(st.t>1)st.carrierAt='end';if(done){st.good++;st.last=st.cycT;st.carrier=false;st.carrierAt='none';go(20);if(auto.checked)setTimeout(place,1500)}}
-    else if(done){const i=S.findIndex(x=>x[0]===s);go(S[i+1][0])}
+    else if(s===84&&done){if(st.fault==='label'){st.fault='';$('fault').value='';st.rej++;ce(1042);raise(23)}else{ce(1041);go(86)}}
+    else if(s===86){if(!st.out&&!P.out.job)go(88)}
+    else if(s===90){if(st.t>1.2&&st.carrier){st.out=st.carrier;st.out.pos=POS.entry;st.carrier=null}if(done)go(92)}
+    else if(s===92){if(st.t>1)st.out.pos=POS.out;if(done){ce(1050);go(94)}}
+    else if(s===94&&done){st.good++;st.last=st.cycT;go(20)}
+    else if(done){if(cur[3])ce(cur[3]);const i=S.findIndex(x=>x[0]===s);go(S[i+1][0])}
   }
   setIO();
   st.trend.push(st.vac);if(st.trend.length>600)st.trend.shift();
@@ -284,26 +395,44 @@ function tick(){
 setInterval(()=>{tick();drawDyn();renderSeq()},100);
 setInterval(drawTrend,500);
 
-// ---------- controls
-function place(){if(!st.carrier){st.carrier=true;st.carrierAt='lp'}}
-$('bPlace').onclick=place;
-$('bStart').onclick=()=>{if(st.alarm!==null||st.mode==='manual')return;st.running=true;st.stopReq=false;if(st.step===0)go(10)};
+// ---------- host commands
+function hostProceed(ok){if(st.step!==27)return 'HCACK 2 (cannot do now)';
+  ce(1102);if(ok){ce(1010);go(30)}else{st.hostAns=null;go(20);st.t=-99;e84start('in','unload');setTimeout(()=>{if(st.step===20)st.t=0},6000)}
+  return 'HCACK 0 (ok)'}
+const RC={START:()=>{if(st.running||st.alarm!==null)return 'HCACK 2 (cannot do now)';st.running=true;st.stopReq=false;if(st.step===0)go(10);return 'HCACK 0 (ok)'},
+  STOP:()=>{st.stopReq=true;return 'HCACK 0 (ok)'},
+  PAUSE:()=>{st.running=false;return 'HCACK 0 (ok)'},RESUME:()=>{if(st.step&&st.alarm===null)st.running=true;return 'HCACK 0 (ok)'},
+  ABORT:()=>{st.alarm=null;raise(26);ce(1080);return 'HCACK 0 (ok)'},RESET:()=>{reset();return 'HCACK 0 (ok)'},
+  PROCEED_WITH_CARRIER:()=>hostProceed(true),CANCEL_CARRIER:()=>hostProceed(false)};
+$('rcmd').innerHTML=Object.keys(RC).map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('rcmd').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  const r=remote()?RC[b.dataset.k]():'HCACK 2 (cannot do now): not online remote';
+  if(r.startsWith('HCACK 0')&&!b.dataset.k.includes('CARRIER'))ce(1102);
+  $('rcmdMsg').textContent=`${now()}  S2F41 ${b.dataset.k} → S2F42 ${r}`};
+$('wProceed').onclick=()=>hostProceed(true);$('wCancel').onclick=()=>hostProceed(false);
+$('ctlState').onchange=e=>{st.ctl=e.target.value;ce(1070)};
+$('hostPill').onclick=()=>{st.ctl={remote:'local',local:'offline',offline:'remote'}[st.ctl];$('ctlState').value=st.ctl;ce(1070)};
+function renderEv(){if($('t-host').hidden)return;$('ev').innerHTML=st.ev.length?st.ev.slice(0,30).map(e=>`<tr><td class="t">${e.t}</td><td class="t">${e.n}</td><td>${EVN[e.n]||''}</td><td class="t">${esc(e.c)}</td></tr>`).join(''):'<tr><td colspan="4">No events yet.</td></tr>'}
+
+// ---------- local controls
+function reset(){if(st.alarm===null)return;for(const a of st.log)a.act=false;st.alarm=null;io.SAF_OK=1;st.running=false;st.vac=0;
+  if(P.in.state.startsWith('Error')){P.in.state='Idle';P.in.HO_AVBL=1}
+  if(st.carrier&&st.carrier.pos!==POS.lp)st.carrier=null;go(0);renderAlarms()}
+$('bPlace').onclick=()=>{if(!st.carrier)e84start('in','load')};
+$('bStart').onclick=()=>{if(st.alarm!==null||st.mode==='manual'||remote())return;st.running=true;st.stopReq=false;if(st.step===0)go(10)};
 $('bStop').onclick=()=>{st.stopReq=true};
-$('bReset').onclick=()=>{if(st.alarm===null)return;for(const a of st.log)a.act=false;st.alarm=null;io.SAF_OK=1;st.running=false;st.vac=0;
-  if(st.carrierAt==='well'||st.carrierAt==='conv'){st.carrier=false;st.carrierAt='none'}go(0);renderAlarms()};
-$('fault').onchange=e=>{st.fault=e.target.value;if(st.fault==='estop'){io.SAF_OK=0;st.fault='';e.target.value='';raise(0)}};
-const auto=document.createElement('input');auto.type='checkbox';auto.id='autoFeed';auto.checked=true;
-const al=document.createElement('label');al.style.cssText='display:flex;gap:6px;align-items:center;font-size:14px';al.append(auto,' Auto-feed carriers (OHT simulation)');
-$('bPlace').after(al);
+$('bReset').onclick=reset;
+$('fault').onchange=e=>{st.fault=e.target.value;if(st.fault==='estop'){io.SAF_OK=0;st.fault='';e.target.value='';raise(1)}};
 
 // manual tab
-const MAN=[['Bag opener',['Extend A+B','Retract A+B']],['Bag clamp',['Close','Open']],['Nozzle',['Extend','Retract']],['Sealer jaws',['Close','Open']],['Pusher',['Extend','Retract']],['Vacuum / N2',['Cup vacuum','Nozzle vacuum','N2 purge']],['Z-lift',['Jog up','Jog down','Home']],['Conveyor',['Run forward']],['Mode',['Manual mode','Auto mode']]];
+const MAN=[['ALU openers',['Extend','Retract']],['PE opener',['Extend','Retract']],['PE fold',['Tuck','Fold','Hold-down']],['Gather clamp',['Close','Open']],['Nozzle',['Extend','Retract']],['Sealer jaws',['Close','Open']],['Pusher',['Extend','Retract']],['Vacuum / N2',['ALU cups','PE cups','Nozzle vacuum','N2 purge']],['Well Z-lift',['Jog up','Jog down','Home']],['Bag head Z',['Jog up','Jog down','Home']],['Output LP',['Rollers forward','Stopper down']],['Mode',['Manual mode','Auto mode']]];
 $('manual').innerHTML=MAN.map(([g,bs],gi)=>`<div class="grp"><h3>${g}</h3><div class="ctl">${bs.map((b,bi)=>`<button data-g="${gi}" data-b="${bi}">${b}</button>`).join('')}</div></div>`).join('');
 $('manual').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=+b.dataset.g,i=+b.dataset.b;
-  if(g===8){if(i===0&&!st.running)st.mode='manual';if(i===1)st.mode='stop';return}
+  if(g===11){if(i===0&&!st.running)st.mode='manual';if(i===1)st.mode='stop';return}
   if(st.mode!=='manual'){b.textContent='Need MAN mode';setTimeout(()=>b.textContent=MAN[g][1][i],1200);return}
-  if(g===6)st.lift=i===2?0:Math.max(0,Math.min(500,st.lift+(i===0?10:-10)));
-  if(g===5){st.vac=i===2?0:-55}};
+  if(g===8)st.lift=i===2?0:Math.max(0,Math.min(560,st.lift+(i===0?10:-10)));
+  if(g===9)st.head=i===2?0:Math.max(0,Math.min(400,st.head+(i===0?10:-10)));
+  if(g===7){st.vac=i===3?0:i===2?-55:st.vac}};
 
 // recipe tab
 function field([k,l,u]){return `<label class="f">${l}${u?' ('+u+')':''}<input id="r_${k}" type="number" value="${R[k]}" step="any" inputmode="decimal"></label>`}
@@ -311,7 +440,7 @@ function renderRecipe(){$('rcpA').innerHTML=RA.map(field).join('');$('rcpB').inn
 renderRecipe();
 $('rSave').onclick=()=>{for(const [k] of [...RA,...RB]){const v=parseFloat($('r_'+k).value);if(!isNaN(v))R[k]=v}
   if(R.VacFinal_kPa<R.VacSetpoint_kPa){$('rMsg').textContent='Final level must be higher (less vacuum) than the evacuation setpoint.';return}
-  try{localStorage.setItem('afp-recipe',JSON.stringify(R))}catch(e){}
+  try{localStorage.setItem('afp-recipe-b',JSON.stringify(R))}catch(e){}
   $('rMsg').textContent='Recipe sent to PLC at '+now()+' (simulated).'};
 $('rDef').onclick=()=>{R={...DEF};renderRecipe();$('rMsg').textContent='Defaults restored. Press Download to apply.'};
 
@@ -324,11 +453,14 @@ function renderIO(){if($('t-io').hidden)return;$('io').innerHTML=Object.entries(
 // tabs
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-selected',x===b);
-  for(const s of document.querySelectorAll('section.tab'))s.hidden=s.id!=='t-'+b.dataset.t;renderIO()};
+  for(const s of document.querySelectorAll('section.tab'))s.hidden=s.id!=='t-'+b.dataset.t;renderIO();renderEv()};
 
-// open mid-use: running cell with a carrier being packed
-st.good=37;st.rej=1;st.last=74.6;st.running=true;st.carrier=true;st.carrierAt='lp';go(20);st.t=1.5;
+// open mid-use: running cell in remote, a carrier being delivered by OHT, a finished pack on the output LP
+st.good=37;st.rej=1;st.last=86.4;st.running=true;go(20);st.t=1.6;
+st.out={id:'FOUP4119',pos:POS.out,rot:true,pe:true,alu:true,fold:true,label:true,wait:3};
+for(const n of [1050,1041,1040,1030])st.ev.push({t:now(),n,c:'FOUP4119'});
 for(let i=0;i<600;i++)st.trend.push(0);
+renderEv();
 }
 </script>
 </body>

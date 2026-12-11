@@ -1,0 +1,13 @@
+ID,Kind,Name,Type,Unit,Source
+3001,SV,ProcessState,U1,,DB_HOST.Mode (0 idle 1 auto 2 manual 3 homing 4 paused 9 alarm)
+3002,SV,PackCount,U4,,DB_HOST.PackCount
+3003,SV,InPortState,U1,,DB_HOST.InPortState (E87: 0 OOS 1 blocked 2 ready-to-load 3 ready-to-unload)
+3004,SV,OutPortState,U1,,DB_HOST.OutPortState
+3005,SV,CurrentStep,U2,,DB_HOST.Step
+3006,SV,PPID,A,,gateway (last PP_SELECT)
+2001,DV,CarrierID,A,,DB_HOST.CarrierID (RFID E99)
+2002,DV,LotID,A,,host PROCEED_WITH_CARRIER LOTID
+2003,DV,VacFinal,F4,kPa,DB_HOST.VacFinal_kPa (gauge)
+2004,DV,SealTemp,F4,degC,DB_HOST.SealTemp_C
+2005,DV,LabelText,A,,printed label text / barcode
+2006,DV,PackCount,U4,,DB_HOST.PackCount

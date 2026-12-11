@@ -28,7 +28,7 @@ meta = json.load(open(os.path.join(OUT, "parts.json")))
 W, D, H, ZF = meta["W"], meta["D"], meta["H"], meta["Z_FOOT"]
 TITLE = "AUTO FOUP / FOSB PACKER CELL  -  2020 ALU PROFILE FRAME"
 DWG_NO = "AFP-001"
-REV = "A"
+REV = "B"
 DATE = datetime.date.today().isoformat()
 
 # ---------------------------------------------------------------- load mesh
@@ -212,7 +212,7 @@ def ortho(ax, which, mask=None):
 
 
 pdf_path = os.path.join(OUT, "FOUP_Packer_Drawings_A3.pdf")
-NS = 4
+NS = 5
 with PdfPages(pdf_path) as pdf:
     # ---------------- sheet 1: GA three views
     fig = sheet("GENERAL ARRANGEMENT - FRONT / TOP / RIGHT", 1, NS)
@@ -221,9 +221,12 @@ with PdfPages(pdf_path) as pdf:
     # front view coords: x->X, y->Z
     dim(axF, (0, ZF), (W, ZF), -140, f"{W:.0f} (frame)")
     dim(axF, (0, 0), (0, ZF + H), -120, f"{ZF + H:.0f} frame top", horiz=False)
-    dim(axF, (W, 0), (W, meta['Z_LP']), 160, f"{meta['Z_LP']:.0f} load-port (SEMI E15.1)", horiz=False)
+    dim(axF, (W, 0), (W, meta['Z_LP']), 160, f"{meta['Z_LP']:.0f} OUTPUT LP roller top", horiz=False)
+    dim(axF, (0, 0), (0, meta['Z_LP']), -330, f"{meta['Z_LP']:.0f} INPUT LP kinematic plate", horiz=False)
+    axF.text(meta["IN_LP"][0], 1560, "INPUT LP\n(E84, OHT/AGV)", ha="center", fontsize=7, color="purple")
+    axF.text(meta["OUT_LP"][0], 1560, "OUTPUT LP\n(E84, AGV)", ha="center", fontsize=7, color="purple")
     axF.set_ylim(-250, ZF + H + 450)
-    axF.set_xlim(-300, W + 350)
+    axF.set_xlim(-500, W + 350)
     axF.set_title("FRONT VIEW (operator side)", fontsize=9)
 
     axT = fig.add_axes([0.04, 0.63, 0.40, 0.33])
@@ -245,39 +248,36 @@ with PdfPages(pdf_path) as pdf:
     notes = fig.add_axes([0.74, 0.14, 0.24, 0.82])
     notes.axis("off")
     txt = (
-        "STATIONS\n"
-        " 1  Input load port, kinematic plate @ Z900, 3 pins\n"
-        "    RFID (Omron V640 / Brooks), 3x placement sensors\n"
-        " 2  Cobot FANUC CRX-20iA/L on steel pedestal\n"
-        "    (pedestal floor-anchored, NOT on 2020 frame)\n"
-        " 3  EOAT: SCHUNK PGN-plus-P 125 + top-flange\n"
-        "    hook fingers + 2 bag vacuum cups\n"
-        " 4  Bag magazine (MBB moisture-barrier bags)\n"
-        " 5  Bag well 520x460, Z-lift ballscrew + V90 servo\n"
-        "    bag opening: SMC MXQ slides + ZP cups\n"
-        " 6  Impulse sealer 640 jaws, ROPEX RES controller\n"
-        "    vacuum + N2 purge nozzle\n"
-        " 7  Pusher SMC CY3B rodless -> output conveyor\n"
-        " 8  Output conveyor Interroll EC5000 24V MDR\n"
-        " 9  Label print&apply (Zebra ZE511) + verifier\n"
-        "10  Control cabinet 600x600x250, S7-1200 PLC\n"
-        "11  Robot controller R-30iB Mini Plus\n"
-        "12  2x FFU 1175x575 (mini-environment)\n"
-        "13  Safety: light curtain, E-stops, door locks\n\n"
+        "STATIONS (Rev B)\n"
+        " 1  INPUT load port: kinematic plate top = 900 above\n"
+        "    floor, 3 pins (SEMI E57), RFID (E99), placement\n"
+        "    sensors, E84 optical PIO x2 (OHT top / AGV front)\n"
+        " 2  OUTPUT load port: MDR roller port, roller top =\n"
+        "    900, stopper, E84 PIO (AGV), presence sensors\n"
+        " 3  Cobot FANUC CRX-20iA/L on floor-anchored pedestal\n"
+        " 4  EOAT: SCHUNK PGN-plus-P 125 flange hooks + cups\n"
+        " 5  File magazines: PE inner bags / ALU outer bags\n"
+        " 6  Bag well + Z lift (V90 servo, braked)\n"
+        " 7  BAG HEAD on 2nd servo axis: ALU openers, PE\n"
+        "    openers, PE fold paddles + tuckers + hold-down,\n"
+        "    gather clamp, vac/N2 nozzle, impulse jaws\n"
+        "    (ROPEX RES-5010)\n"
+        " 8  Label print&apply onto FOUP BACK-PLATE face\n"
+        "    (Zebra ZE511 + tamp) + DataMan verifier\n"
+        " 9  Pusher (SMC CY3B rodless) -> output LP @ 900\n"
+        "10  Cabinet 800x600x300, S7-1200, PNOZmulti 2\n"
+        "11  GEM gateway IPC: SECS/GEM HSMS to host (online)\n"
+        "12  FFU 1175x575 + 575x575; open OHT port above #1\n"
+        "13  Safety: 2 light curtains, E-stops, door locks\n\n"
         "FRAME\n"
-        " 2020 B-type slot-6 Al profile, 67.7 m, 79 pcs\n"
-        " Bed: doubled 2020 + 10 mm tooling plate\n"
-        " Guards: 6 mm anti-static PC, lower: 3 mm ACM\n"
-        " Feet: M12 levelling feet + seismic anchors\n\n"
+        f" 2020 profile, {sum(m['length_mm'] for m in meta['members'])/1000:.1f} m, {len(meta['members'])} pcs; bed doubled +\n"
+        " 10 mm plate; 6 mm ESD PC guards; levelling feet\n"
+        " (+-15 mm) set both load ports to 900 +-2\n\n"
         "NOTES\n"
-        " - Purchased parts are envelopes: replace with\n"
-        "   vendor STEP before release.\n"
-        " - Verify FOUP/FOSB dims vs carrier datasheet\n"
-        "   (design envelope 426x355x338, 9 kg max).\n"
-        " - Robot payload check: FOUP 9 + EOAT 3.5 kg\n"
-        "   = 12.5 kg < 20 kg rated (CRX-20iA/L).\n"
-        " - Risk assessment ISO 12100 / ISO 10218-2,\n"
-        "   SEMI S2 / S8 before handover.\n"
+        " - Purchased parts are envelopes: use vendor STEP.\n"
+        " - Carrier envelope 426x355x338, 9 kg max.\n"
+        " - Payload 9 + 3.5 kg < 20 kg (CRX-20iA/L).\n"
+        " - ISO 12100 / 10218-2, SEMI S2/S8 before handover.\n"
     )
     notes.text(0, 1, txt, va="top", family="monospace", fontsize=7.2)
     pdf.savefig(fig)
@@ -349,7 +349,7 @@ with PdfPages(pdf_path) as pdf:
         a.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, lw=0.4, ec=p["color"][:3]))
     # service zones
     a.add_patch(Rectangle((0, -800), W, 800, fill=False, hatch="//", ec="tab:green", lw=0.6))
-    a.text(W / 2, -400, "OPERATOR / AGV / PGV ACCESS ZONE  800", ha="center", fontsize=8, color="tab:green",
+    a.text(W / 2, -400, "AMHS / AGV / OPERATOR ACCESS ZONE 800 (both load ports)", ha="center", fontsize=8, color="tab:green",
            bbox=dict(fc="white", ec="none"))
     a.add_patch(Rectangle((0, D), W, 700, fill=False, hatch="\\\\", ec="tab:orange", lw=0.6))
     a.text(W / 2, D + 350, "SERVICE ZONE (cabinet & robot ctrl doors) 700", ha="center", fontsize=8,
@@ -358,12 +358,15 @@ with PdfPages(pdf_path) as pdf:
     a.text(-250, D / 2, "SIDE ACCESS 500", rotation=90, ha="center", va="center", fontsize=8)
     rx, ry = meta["ROBOT"]
     a.add_patch(Circle((rx, ry), meta["robot_reach"], fill=False, ls="--", color="red", lw=0.8))
-    lx, ly = meta["LP"]
+    lx, ly = meta["IN_LP"]
     a.plot(lx, ly, "k+", ms=12)
-    a.text(lx + 30, ly - 60, "LOAD PORT\nkinematic centre\n(OHT drop point)", fontsize=7)
+    a.text(lx + 30, ly - 90, "INPUT LP (900)\nkinematic centre\nOHT drop / AGV\nE84", fontsize=7)
     wx, wy = meta["WELL"]
-    a.text(wx - 120, wy, "BAG WELL", fontsize=7)
-    a.text(1250, 250, "OUTPUT\nCONVEYOR", fontsize=7)
+    a.text(wx - 120, wy, "BAG WELL\n+ BAG HEAD", fontsize=7)
+    ox_, oy_ = meta["OUT_LP"]
+    a.plot(ox_, oy_, "k+", ms=12)
+    a.text(ox_ - 200, oy_ - 120, "OUTPUT LP (900)\nroller, E84 AGV", fontsize=7)
+    a.text(meta["MAG_X"][0] + 20, meta["MAG_PE_Y"][0] - 60, "BAG MAGAZINES: PE (front) / ALU (rear)", fontsize=7)
     a.text(rx + 20, ry - 80, "ROBOT\npedestal\n4x M16 anchors", fontsize=7)
     # utility drops
     util = [("POWER 1ph 230VAC 32A / 3ph 400V (robot 1ph)", 150, D - 40),
@@ -371,7 +374,7 @@ with PdfPages(pdf_path) as pdf:
             ("PN2 0.2 MPa, 1/4\"", 1450, D - 40),
             ("PCW not required", 1650, D - 120),
             ("Exhaust (vac pump) 1/2\"", 1600, D - 40),
-            ("LAN (MES / SECS-GEM)", 450, D - 40)]
+            ("LAN: SECS/GEM HSMS host (E37), port 5000", 1050, D - 40)]
     for i, (s, x, y) in enumerate(util):
         a.plot(x, y, "s", color="tab:blue", ms=9)
         a.text(x, y, f"U{i + 1}", fontsize=6, color="white", ha="center", va="center", weight="bold")
@@ -383,19 +386,21 @@ with PdfPages(pdf_path) as pdf:
     a.set_xlim(-800, W + 1100)
     a.set_ylim(-1100, D + 900)
     a.axis("off")
-    a.set_title("TOP - FOOTPRINT (overall incl. HMI arm & guards: 1813 x 1495)", fontsize=9)
+    a.set_title(f"TOP - FOOTPRINT (frame {W:.0f} x {D:.0f}; overall incl. HMI, curtains & PIO approx {W + 14:.0f} x {D + 105:.0f})", fontsize=9)
     n = fig.add_axes([0.62, 0.14, 0.36, 0.82])
     n.axis("off")
     n.text(0, 1, (
         "FAB INTERFACE DATA\n"
         f" Frame W x D x H        : {W:.0f} x {D:.0f} x {ZF + H:.0f} (+FFU 280)\n"
         " Overall height          : 2360 incl. FFU, 2620 incl. tower\n"
-        " Est. machine mass       : ~520 kg (robot 41, pedestal 150)\n"
+        " Est. machine mass       : ~650 kg (robot 41, pedestal 150)\n"
         " Floor load              : < 600 kg/m2 avg; pedestal\n"
         "                           point load verify w/ fab civil\n"
-        " Load port height        : 900 (SEMI E15.1)\n"
-        " OHT access              : open top over load port when\n"
-        "                           FFU #1 moved / hatch (option)\n"
+        " Load port height        : 900 floor->carrier surface,\n"
+        "                           input AND output (SEMI E15.1)\n"
+        " AMHS hand-off           : SEMI E84 parallel I/O, optical\n"
+        "                           PIO (OHT top, AGV front)\n"
+        " OHT access              : open top above input LP\n"
         " Cleanliness             : ISO 14644-1 class 5 inside\n"
         "                           (2x FFU, H14/ULPA), +5..+10 Pa\n"
         " ESD                     : static-dissipative PC panels,\n"
@@ -404,22 +409,72 @@ with PdfPages(pdf_path) as pdf:
         " CDA                     : 0.5-0.6 MPa, ~150 NL/min peak\n"
         " N2 (purge/backfill)     : 0.2 MPa, ~50 NL/cycle\n"
         " Vacuum                  : on-board pump/ejector\n"
-        " Network                 : PROFINET internal; MES via\n"
-        "                           OPC UA or SECS/GEM (E30/E87)\n"
+        " Online control          : SECS/GEM (E30) over HSMS\n"
+        "                           (E37), E87 carrier, E84 hand-off\n"
         " Cycle time target       : 60-90 s/carrier (40-60 UPH)\n\n"
-        "PROCESS SEQUENCE\n"
-        " 1 Carrier placed on load port (OHT / AGV / manual)\n"
-        " 2 Placement OK + RFID/barcode read, MES check-in\n"
-        " 3 Robot picks bag from magazine -> drapes in well\n"
-        " 4 Well vacuum cups open bag mouth\n"
-        " 5 Robot picks carrier (top flange) -> lowers into bag\n"
-        " 6 Z-lift supports carrier, gripper releases, retracts\n"
-        " 7 Bag mouth gathered; nozzle in; vacuum -> N2 purge\n"
-        "   (n cycles) -> final vacuum level\n"
-        " 8 Impulse seal (heat 1.5 s / cool 3 s), nozzle out\n"
-        " 9 Z-lift raises pack; pusher -> output conveyor\n"
-        "10 Label print & apply, barcode verify, MES report\n"
-        "11 Pack waits at conveyor end for AGV / operator\n"), va="top", family="monospace", fontsize=7.3)
+        "PROCESS SEQUENCE (Rev B, two-layer pack)\n"
+        " 1 E84 load to input LP (OHT/AGV) or manual\n"
+        " 2 RFID read -> host ProceedWithCarrier (online)\n"
+        " 3 Robot: ALU bag -> head openers (outer)\n"
+        " 4 Robot: PE bag -> inner openers inside ALU\n"
+        " 5 Robot: carrier into PE bag, back plate to +Y\n"
+        " 6 PE folded over carrier top (tuck + fold + press)\n"
+        " 7 ALU gathered: vacuum <-> N2 x n, impulse seal\n"
+        " 8 Label printed & tamped on BACK-PLATE face, verify\n"
+        " 9 Lift to 900, push onto output LP rollers\n"
+        "10 E84 unload to AGV or manual pick; report to host\n"), va="top", family="monospace", fontsize=7.3)
+    pdf.savefig(fig)
+    plt.close(fig)
+
+    # ---------------- sheet 5: two-layer packing storyboard (section through the bag well)
+    fig = sheet("PACKING: PE FOLD + ALU SEAL + BACK-PLATE LABEL", 5, NS)
+    steps = ["1 ALU bag held open\nby head cups (outer)", "2 PE bag hung inside\n(inner openers)",
+             "3 FOUP lowered into PE\n(back plate -> +Y)", "4 PE tucked + folded\nover top, pressed",
+             "5 ALU gathered, vac/N2,\nimpulse sealed", "6 Label on BACK PLATE\nface, then push out"]
+    for k, title in enumerate(steps):
+        ax = fig.add_axes([0.03 + (k % 3) * 0.32, 0.56 - (k // 3) * 0.42, 0.29, 0.38])
+        ax.set_xlim(-450, 450); ax.set_ylim(-80, 1180); ax.set_aspect("equal"); ax.axis("off")
+        ax.set_title(title, fontsize=8.5)
+        ax.add_patch(Rectangle((-270, 0), 540, 430, fill=False, ec="0.4", lw=1.2))          # well
+        ax.plot([-330, 330], [1120 if k == 5 else 700] * 2, color="0.6", lw=3)
+        ax.text(-330, (1120 if k == 5 else 700) + 20, "bag head" + (" (raised)" if k == 5 else ""), fontsize=6)
+        lift = 120 if k >= 4 else 60
+        if k == 5:
+            lift = 470
+        if k >= 2:
+            ax.add_patch(Rectangle((-178, lift), 356, 338, fc="0.35", ec="k"))                 # FOUP (side view)
+            ax.add_patch(Rectangle((178, lift + 20), 8, 280, fc="#d9822b"))                    # back plate (+Y)
+            ax.text(0, lift + 160, "FOUP", color="w", ha="center", fontsize=7)
+        alu_top = 690 if k < 4 else lift + 338 + 230
+        if k <= 3:
+            ax.plot([-230, -230, 230, 230], [alu_top, 20, 20, alu_top], color="#8a8fa0", lw=2.5)
+            for sx in (-1, 1):
+                ax.plot(sx * 240, alu_top, "o", color="tab:blue", ms=6)
+        else:
+            ax.plot([-200, -200, 200, 200, 0, -200], [lift + 338 + 120, lift - 10, lift - 10, lift + 338 + 120,
+                    alu_top, lift + 338 + 120], color="#8a8fa0", lw=2.5)
+            ax.add_patch(Rectangle((-60, alu_top - 140), 120, 18, fc="red"))
+            ax.text(70, alu_top - 140, "seal", fontsize=6.5, color="red")
+        if k >= 1:
+            pe_top = 520 if k < 3 else lift + 338
+            if k < 3:
+                ax.plot([-195, -195, 195, 195], [pe_top, 35 if k < 2 else lift - 4, 35 if k < 2 else lift - 4,
+                        pe_top], color="#3aa0d8", lw=1.8)
+                for sx in (-1, 1):
+                    ax.plot(sx * 205, pe_top, ">" if sx < 0 else "<", color="tab:cyan", ms=6)
+            else:
+                ax.plot([-185, -185, 185, 185], [pe_top + 10, lift - 4, lift - 4, pe_top + 10], color="#3aa0d8", lw=1.8)
+                ax.plot([-185, 30], [pe_top + 10, pe_top + 18], color="#3aa0d8", lw=1.8)
+                ax.plot([185, -30], [pe_top + 10, pe_top + 22], color="#3aa0d8", lw=1.8)
+                if k == 3:
+                    ax.annotate("", (0, pe_top + 30), (0, pe_top + 160), arrowprops=dict(arrowstyle="->"))
+                    ax.text(10, pe_top + 120, "hold-down", fontsize=6.5)
+        if k == 5:
+            ax.add_patch(Rectangle((200, lift + 120), 16, 100, fc="gold", ec="k"))
+            ax.annotate("label tamp", (218, lift + 170), (330, lift + 260), fontsize=6.5,
+                        arrowprops=dict(arrowstyle="->"))
+        ax.text(-390, -60, "front / door (-Y)", fontsize=6)
+        ax.text(390, -60, "back plate (+Y)", fontsize=6, ha="right")
     pdf.savefig(fig)
     plt.close(fig)
 print("pdf:", pdf_path)

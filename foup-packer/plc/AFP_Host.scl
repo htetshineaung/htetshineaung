@@ -1,0 +1,66 @@
+// =====================================================================
+//  AUTO FOUP PACKER - host (online) interface, Rev B
+//  DB_HOST = DB100, NOT optimized: the GEM gateway IPC reads/writes it with
+//  S7 PUT/GET (python-snap7). CPU properties -> Protection & Security ->
+//  Connection mechanisms -> "Permit access with PUT/GET communication".
+//  Byte offsets are fixed and mirrored in online/afp_plc_link.py: do not
+//  reorder members.
+//  Import order: Types_and_Blocks -> AFP_Host -> AFP_Main
+// =====================================================================
+
+DATA_BLOCK "DB_HOST"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+NON_RETAIN
+   STRUCT
+      // ---------- written by gateway (host -> equipment) -------------
+      CmdCode         : Int;          //  0  1 START 2 STOP 3 PAUSE 4 RESUME 5 ABORT 6 RESET 7 PP_SELECT
+      CmdSeq          : Int;          //  2  incremented by gateway for every new command
+      RecipeNo        : Int;          //  4  PPID number for PP_SELECT
+      Host_OnlineRemote : Bool;       //  6.0 GEM control state ONLINE-REMOTE
+      Host_LinkOK     : Bool;         //  6.1 HSMS selected & gateway alive
+      ProceedSeq      : Int;          //  8  incremented by gateway on ProceedWithCarrier / Cancel
+      ProceedAction   : Int;          // 10  1 = proceed, 2 = cancel (carrier returned to input LP for unload)
+      LabelLot        : String[24];   // 12  lot ID for the label (from host)
+      LabelText       : String[24];   // 38  free label text (from host)
+      GW_Heartbeat    : Int;          // 64
+      Reserved1       : Int;          // 66
+      // ---------- written by PLC (equipment -> host) ------------------
+      Step            : Int;          // 68
+      Mode            : Int;          // 70  0 idle 1 auto 2 manual 3 homing 4 paused 9 alarm
+      PackCount       : DInt;         // 72
+      CarrierID       : String[20];   // 76
+      InPortState     : Int;          // 98  E87: 0 OOS 1 blocked 2 ready-to-load 3 ready-to-unload
+      OutPortState    : Int;          // 100
+      AlarmWord       : DWord;        // 102 bit n = DB_HMI.Alarm[n] -> ALID n+1
+      PLC_Heartbeat   : Int;          // 106
+      VacFinal_kPa    : Real;         // 108
+      SealTemp_C      : Real;         // 112
+      InCarrier       : Bool;         // 116.0
+      OutPack         : Bool;         // 116.1
+      IDReadDone      : Bool;         // 116.2
+      WaitingHost     : Bool;         // 116.3
+      InE84Active     : Bool;         // 116.4
+      OutE84Active    : Bool;         // 116.5
+      EvtWriteIdx     : Int;          // 118 ring write index (gateway keeps its own read index)
+      EvtBuf          : Array[0..15] of Int;   // 120..151 CEIDs (see online/events.csv)
+      CmdSeqAck       : Int;          // 152 last CmdSeq executed
+      ProceedSeqAck   : Int;          // 154
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "FC_PushEvent" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      CEID : Int;
+   END_VAR
+   VAR_TEMP
+      i : Int;
+   END_VAR
+BEGIN
+   #i := "DB_HOST".EvtWriteIdx MOD 16;
+   "DB_HOST".EvtBuf[#i] := #CEID;
+   "DB_HOST".EvtWriteIdx := ("DB_HOST".EvtWriteIdx + 1) MOD 30000;
+END_FUNCTION

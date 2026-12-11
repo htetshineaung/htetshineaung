@@ -1,13 +1,18 @@
 length_mm,qty,profile,end_machining
 2000.0,10,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-1360.0,10,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-900.0,2,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-670.0,16,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-660.0,1,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+1560.0,8,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+1070.0,4,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+1050.0,4,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+910.0,2,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+770.0,16,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+700.0,4,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+680.0,11,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+660.0,11,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
 640.0,4,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-580.0,19,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-560.0,11,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
-420.0,2,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+620.0,1,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+580.0,8,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+540.0,2,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
 75.0,4,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
+20.0,4,2020 B-type slot 6 (e.g. MISUMI HFS5-2020),both ends tapped M5 (or corner brackets)
 
-TOTAL_m,67.66,members,79
+TOTAL_m,81.92,members,93

@@ -1,0 +1,2 @@
+secsgem==0.3.0
+python-snap7>=1.3

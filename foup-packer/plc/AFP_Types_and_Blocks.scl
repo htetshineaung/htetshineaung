@@ -9,24 +9,28 @@
 // =====================================================================
 
 TYPE "UDT_Recipe"
-VERSION : 0.1
+VERSION : 0.2
    STRUCT
-      Name           : String[24] := 'DEFAULT_MBB';
-      BagType        : Int := 1;          // 1 = MBB Al-laminate 650x800, 2 = PE inner bag
-      DoubleBag      : Bool := FALSE;     // pre-nested bag-in-bag from magazine (inner PE + outer MBB)
-      PurgeCycles    : Int := 2;          // vacuum -> N2 cycles
+      Name           : String[24] := 'PE+ALU_DEFAULT';
+      PurgeCycles    : Int := 2;          // vacuum -> N2 cycles on the ALU (outer) bag
       VacSetpoint_kPa: Real := -60.0;     // gauge, end of each evacuation
       VacFinal_kPa   : Real := -40.0;     // gauge, final level before seal (soft pack)
       N2Fill_kPa     : Real := -5.0;      // gauge, end of each N2 fill
       VacTimeout_s   : Real := 20.0;
       N2Timeout_s    : Real := 10.0;
-      SealHeat_ms    : Int := 1500;       // ROPEX impulse heat time (if time-controlled)
+      SealHeat_ms    : Int := 1500;       // ROPEX impulse heat time
       SealCool_ms    : Int := 3000;       // jaws stay closed while cooling
-      SealTemp_C     : Real := 180.0;     // ROPEX setpoint (set on RES front / analog)
-      LiftReceive_mm : Real := 360.0;     // Z position to receive carrier from robot
-      LiftSeal_mm    : Real := 300.0;     // Z position during sealing
-      LiftEject_mm   : Real := 470.0;     // Z position: pack bottom level with conveyor
+      SealTemp_C     : Real := 180.0;     // ROPEX setpoint (ALU laminate; set on RES)
+      FoldPress_ms   : Int := 800;        // PE hold-down dwell after folding
+      TuckTime_ms    : Int := 400;        // short-side tuck dwell before long-side fold
+      LiftReceive_mm : Real := 330.0;     // well Z: carrier handed over by robot into the PE bag
+      LiftFold_mm    : Real := 300.0;     // well Z: carrier top just under PE mouth (fold paddles level)
+      LiftSeal_mm    : Real := 240.0;     // well Z: carrier below the ALU seal line
+      LiftLabel_mm   : Real := 520.0;     // well Z: back-plate face centred on label tamp pad
+      LiftEject_mm   : Real := 520.0;     // well Z: pack bottom level with output LP rollers (900 mm)
       LiftSpeed_mms  : Real := 120.0;
+      HeadWork_mm    : Real := 0.0;       // bag head Z: bag handling / fold / seal
+      HeadUp_mm      : Real := 320.0;     // bag head Z: clear for label & eject
       LabelEnable    : Bool := TRUE;
       VerifyBarcode  : Bool := TRUE;
    END_STRUCT;
@@ -204,4 +208,109 @@ BEGIN
    END_CASE;
    #tmo(IN := #Request AND NOT #Done, PT := #Timeout);
    #Error := #tmo.Q OR #RobAlarm;
+END_FUNCTION_BLOCK
+
+// ---------------------------------------------------------------------
+//  FB_E84Port : SEMI E84 passive-equipment handshake for one load port.
+//  The same FB serves the input LP (load by OHT/AGV, unload of a rejected
+//  carrier) and the output LP (unload of the finished pack by AGV).
+//  Timers TP1..TP5 per SEMI E84 (defaults; align with the fab AMHS).
+//  ES is driven ON only while SafetyOK (wire ES through a PNOZmulti safe
+//  output as well, see electrical sheet 3).
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_E84Port"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      AutoMode       : Bool;       // port in AMHS (E84) mode (key switch + HMI/host)
+      EnableLoad     : Bool;       // equipment accepts a carrier now
+      EnableUnload   : Bool;       // equipment offers a carrier/pack now
+      CarrierPresent : Bool;       // all placement / seated sensors ON
+      CarrierAbsent  : Bool;       // all presence sensors OFF
+      SafetyOK       : Bool;
+      Reset          : Bool;
+      VALID          : Bool;
+      CS_0           : Bool;
+      TR_REQ         : Bool;
+      BUSY           : Bool;
+      COMPT          : Bool;
+      Link           : Bool;       // optical PIO "GO" (link established)
+      TP1 : Time := T#2S;          // L/U_REQ ON  -> TR_REQ ON
+      TP2 : Time := T#2S;          // READY ON    -> BUSY ON
+      TP3 : Time := T#60S;         // BUSY ON     -> carrier placed / removed
+      TP4 : Time := T#60S;         // L/U_REQ OFF -> BUSY OFF
+      TP5 : Time := T#2S;          // READY OFF   -> VALID OFF
+   END_VAR
+   VAR_OUTPUT
+      L_REQ          : Bool;
+      U_REQ          : Bool;
+      READY          : Bool;
+      HO_AVBL        : Bool;
+      ES             : Bool;
+      TransferActive : Bool;       // interlock: robot / pusher / MDR must keep out
+      LoadDone       : Bool;       // one-scan pulse
+      UnloadDone     : Bool;       // one-scan pulse
+      Error          : Bool;
+      ErrCode        : Int;        // 1..5 = TP1..TP5 timeout, 6 = VALID dropped, 7 = link lost
+      State          : Int;
+      PortState      : Int;        // E87: 0 OutOfService 1 TransferBlocked 2 ReadyToLoad 3 ReadyToUnload
+   END_VAR
+   VAR
+      isLoad : Bool;
+      tmo    : TON_TIME;
+      tLim   : Time;
+      last   : Int;
+   END_VAR
+BEGIN
+   #LoadDone := FALSE;
+   #UnloadDone := FALSE;
+   IF #State <> #last THEN #tmo(IN := FALSE, PT := T#1H); #last := #State; END_IF;
+   #tmo(IN := TRUE, PT := T#1H);
+
+   IF #State >= 20 AND #State < 60 AND (NOT #VALID OR NOT #Link) THEN
+      #ErrCode := SEL(G := #Link, IN0 := 7, IN1 := 6); #State := 900;
+   END_IF;
+
+   CASE #State OF
+      0:  // idle, offer hand-off
+         #L_REQ := FALSE; #U_REQ := FALSE; #READY := FALSE;
+         IF #VALID AND #CS_0 AND #AutoMode AND #SafetyOK THEN
+            IF #EnableLoad AND #CarrierAbsent THEN #isLoad := TRUE; #L_REQ := TRUE; #State := 20;
+            ELSIF #EnableUnload AND #CarrierPresent THEN #isLoad := FALSE; #U_REQ := TRUE; #State := 20;
+            END_IF;
+         END_IF;
+      20: #tLim := #TP1;            // wait TR_REQ
+         IF #TR_REQ THEN #READY := TRUE; #State := 30; END_IF;
+      30: #tLim := #TP2;            // wait BUSY
+         IF #BUSY THEN #State := 40; END_IF;
+      40: #tLim := #TP3;            // transfer in progress
+         IF #isLoad AND #CarrierPresent THEN #L_REQ := FALSE; #State := 50;
+         ELSIF NOT #isLoad AND #CarrierAbsent THEN #U_REQ := FALSE; #State := 50;
+         END_IF;
+      50: #tLim := #TP4;            // wait BUSY off, TR_REQ off, COMPT on
+         IF NOT #BUSY AND NOT #TR_REQ AND #COMPT THEN #READY := FALSE; #State := 60; END_IF;
+      60: #tLim := #TP5;            // wait VALID / COMPT off
+         IF NOT #VALID AND NOT #COMPT THEN
+            #LoadDone := #isLoad; #UnloadDone := NOT #isLoad; #State := 0;
+         END_IF;
+      900: // error: stop offering, keep ES, wait for reset with VALID off
+         #L_REQ := FALSE; #U_REQ := FALSE; #READY := FALSE;
+         IF #Reset AND NOT #VALID THEN #ErrCode := 0; #State := 0; END_IF;
+   END_CASE;
+
+   IF #State >= 20 AND #State <= 60 AND #tmo.ET > #tLim THEN
+      #ErrCode := #State / 10 - 1;   // 20->1 (TP1) ... 60->5 (TP5)
+      #State := 900;
+   END_IF;
+
+   #Error := #State = 900;
+   #TransferActive := (#State > 0 AND #State < 900) OR #VALID;
+   #HO_AVBL := #AutoMode AND #SafetyOK AND NOT #Error AND (#EnableLoad OR #EnableUnload OR #State > 0);
+   #ES := #SafetyOK;
+   IF NOT #AutoMode OR #Error THEN #PortState := 0;
+   ELSIF #TransferActive THEN #PortState := 1;
+   ELSIF #EnableLoad AND #CarrierAbsent THEN #PortState := 2;
+   ELSIF #EnableUnload AND #CarrierPresent THEN #PortState := 3;
+   ELSE #PortState := 1;
+   END_IF;
 END_FUNCTION_BLOCK

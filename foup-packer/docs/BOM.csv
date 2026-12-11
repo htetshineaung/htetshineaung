@@ -1,7 +1,7 @@
 item,group,qty,description,manufacturer,part_no / series,notes
-1,Frame,68m,Aluminium profile 20x20 slot 6 (B-type),MISUMI,HFS5-2020-L (cut to cut_list.csv),79 pcs; ends tapped M5 where butt-joined
-2,Frame,160,Corner bracket 2020 die-cast,MISUMI,HBLFSN5,2 per butt joint min.
-3,Frame,600,Post-assembly T-nut M5 slot 6,MISUMI,HNTT5-5,+ M5x10 button head screws
+1,Frame,82m,Aluminium profile 20x20 slot 6 (B-type),MISUMI,HFS5-2020-L (cut to cut_list.csv),93 pcs (see cad/out/cut_list.csv); ends tapped M5 where butt-joined
+2,Frame,190,Corner bracket 2020 die-cast,MISUMI,HBLFSN5,2 per butt joint min.
+3,Frame,750,Post-assembly T-nut M5 slot 6,MISUMI,HNTT5-5,+ M5x10 button head screws
 4,Frame,24,Gusset plate 2020 (bed corners),MISUMI,HBLTSW5 / HBLSP5,bed stiffening
 5,Frame,8,Levelling foot M12 + seismic anchor plate,MISUMI,WJLKN / SJL,anchor per fab seismic rule
 6,Frame,2,Bed tooling plate 10 mm Al (MIC-6 / 5083),local machine shop,620x1360 + 580x1360,well cut-out 540x480
@@ -13,22 +13,22 @@ item,group,qty,description,manufacturer,part_no / series,notes
 12,EOAT,1,Pneumatic parallel gripper 2-finger,SCHUNK,PGN-plus-P 125-1,form-fit hooks under SEMI E47.1 top flange
 13,EOAT,2,Gripper fingers with flange hooks (Al 7075 + PEEK pads),machine shop,custom from carrier flange drawing,only custom-machined EOAT parts
 14,EOAT,2,Inductive position sensors for gripper,SCHUNK,MMS 22-PI1,open/closed
-15,EOAT,2,Vacuum cups for bag pick + ejector,SMC,ZP3-T25 + ZK2A,on EOAT side
+15,EOAT,4,Bag paddle vacuum cups + ejector (4 cups),SMC,ZP3-T25 + ZK2A,on EOAT side
 16,EOAT,1,ISO adapter plate ISO 9409-1-50-4-M6,SCHUNK / OnRobot,quick changer optional,
-17,Load port,1,Kinematic plate with 3 pins (SEMI E57),machine shop or load-port vendor,per SEMI E57 drawing,or buy a passive carrier stage
+17,Load port,1,"Input LP kinematic plate with 3 pins (SEMI E57), seat at 900 mm",machine shop or load-port vendor,per SEMI E57 drawing,or buy a passive carrier stage; height adjustable +-10 mm
 18,Load port,3,Placement slot sensors,Omron,EE-SX672P,
 19,Load port,1,Presence sensor BGS,Omron,E3Z-LS81,
 20,Load port,1,Carrier ID RFID reader (SEMI E99),Omron,V640 series + antenna,or Brooks/Hermos per fab standard
-21,Bag,1,Bag magazine tray + guides,local,Al sheet + 2020,
-22,Bag,2,Bag level sensors,Keyence,PZ-G51P,
+21,Bag,2,Bag magazine (file tray + guides): PE inner bags / ALU outer bags,local,Al sheet + 2020 (front file PE / rear file ALU),
+22,Bag,4,Bag present / low sensors (2 per magazine),Keyence,PZ-G51P,
 23,Well,1,Bag well box 5 mm Al welded,local fabrication,520x460x420,anodised
-24,Well,1,Linear module Z axis lead 10 stroke 400,MISUMI / HIWIN,LX3010 / KK86,+ 2 support guides MISUMI SSEBV
-25,Well,1,Servo drive 0.4 kW PROFINET,Siemens,SINAMICS V90 PN 6SL3210-5FB10-4UF1,
-26,Well,1,Servo motor 0.4 kW with brake,Siemens,1FL6044-1AF61-2LB1,+ cables 6FX3002-5CK01 / 6FX3002-2CT20
-27,Well,2,Slide tables for bag opening,SMC,MXQ16-50,
-28,Well,6,Vacuum cups bag opening,SMC,ZP3-25UMS,
-29,Well,1,Vacuum ejector + switch,SMC,ZK2A + ZSE20B,
-30,Well,1,Bag-mouth gather clamp,SMC,MHF2 / CDQ2B20 + Al bars,
+24,Well,2,Linear module Z (well lift stroke 400 / bag-head Z stroke 400),MISUMI / HIWIN,LX3010 / KK86,+ 2 support guides MISUMI SSEBV
+25,Well,2,Servo drive 0.4 kW PROFINET,Siemens,SINAMICS V90 PN 6SL3210-5FB10-4UF1,"#1 well Z-lift, #2 bag-head Z"
+26,Well,2,Servo motor 0.4 kW with brake,Siemens,1FL6044-1AF61-2LB1,+ cables 6FX3002-5CK01 / 6FX3002-2CT20
+27,Well,4,Slide tables for bag opening (2 ALU openers + 2 PE openers on one valve),SMC,MXQ16-50 (x2) / MXQ8-50 (x2),
+28,Well,10,Vacuum cups bag opening (6 ALU + 4 PE),SMC,ZP3-25UMS,
+29,Well,2,Vacuum ejector + switch (ALU cups / PE cups),SMC,ZK2A + ZSE20B,
+30,Well,1,ALU bag-mouth gather clamp,SMC,MHF2 / CDQ2B20 + Al bars,
 31,Sealer,2,Impulse heat sealing jaws 640 mm (heat band + PTFE),Hulme Martin / Audion / generic,bar sealer head 650,or ROPEX-recommended jaws
 32,Sealer,1,Impulse temperature controller,ROPEX,RESISTRON RES-5010 + transformer + LF filter,PLC START/ALARM + 0-10V actual
 33,Sealer,2,Jaw cylinders,SMC,CQ2B32-50D,with speed controllers
@@ -37,25 +37,25 @@ item,group,qty,description,manufacturer,part_no / series,notes
 36,Sealer,1,Pressure sensor + controller,SMC,PSE543A-R06 + PSE200,analog to AI
 37,Sealer,1,N2 flow sensor,SMC,PFMB7501,
 38,Sealer,1,N2 clean 2-port valve,SMC,VQ / VX2 clean series,
-39,Transfer,1,Rodless cylinder pusher,SMC,CY3B25-500,
-40,Conveyor,1,MDR conveyor 500 W x 460 L,Interroll,RollerDrive EC5000 24V (2) + idlers series 1700,
-41,Conveyor,2,MDR control card,Interroll,DriveControl 20,
-42,Conveyor,2,Retro-reflective sensors,Omron,E3Z-R61,
+39,Transfer,1,Rodless cylinder pusher (well -> output LP),SMC,CY3B25-500,
+40,Output LP,1,"Output load port: MDR roller deck 500 W x 520 L, roller top at 900 mm",Interroll,RollerDrive EC5000 24V (2) + idlers series 1700,"roller type: a bagged FOUP's top flange is covered, so it leaves by AGV with roller deck"
+41,Output LP,2,MDR control card,Interroll,DriveControl 20,
+42,Output LP,2,Output LP entry / seated sensors,Omron,E3Z-R61,
 43,Label,1,Print engine 4 in,Zebra,ZE511,ZPL over TCP
-44,Label,1,Tamp label applicator,Weber / ALS,Legi-Air 4050 / ALS 204,
+44,Label,1,Tamp label applicator,Weber / ALS,Legi-Air 4050 / ALS 204,tamps toward -Y onto the bag over the FOUP back plate
 45,Label,1,Barcode verifier PROFINET,Cognex,DataMan 370,
-46,Pneumatics,1,Valve manifold 16 stn + PROFINET SI,SMC,SY3000 + EX260-SPN1,
+46,Pneumatics,1,Valve manifold 20 stn + PROFINET SI,SMC,SY3000 (20 stn) + EX260-SPN1,
 47,Pneumatics,1,FRL + soft start + safe dump valve,SMC,AC30 + AV + VP series safety exhaust,confirm ISO 13849 rating with SMC
 48,Pneumatics,2,Pressure switches CDA / N2,SMC,ISE20B-P,
 49,Control,1,PLC CPU,Siemens,CPU 1215C DC/DC/DC 6ES7215-1AG40-0XB0,
-50,Control,2,Digital input module 16 DI,Siemens,SM1221 6ES7221-1BH32-0XB0,
-51,Control,1,Digital output module 16 DQ,Siemens,SM1222 6ES7222-1BH32-0XB0,
+50,Control,4,Digital input module 16 DI (1 of them for the E84 PIO inputs),Siemens,SM1221 6ES7221-1BH32-0XB0,
+51,Control,2,Digital output module 16 DQ (1 of them for the E84 PIO outputs),Siemens,SM1222 6ES7222-1BH32-0XB0,
 52,Control,1,Analog input module 4 AI,Siemens,SM1231 6ES7231-4HD32-0XB0,
 53,Control,1,RS-232 comm module (RFID),Siemens,CM1241 6ES7241-1AH32-0XB0,
-54,Control,1,HMI 7 in,Siemens,SIMATIC MTP700 Unified Comfort,or Panel-PC running the web HMI
-55,Control,1,Unmanaged PROFINET switch,Siemens,SCALANCE XB008,
+54,Control,1,HMI 7 in,Siemens,SIMATIC MTP700 Unified Comfort,or Panel-PC running the web HMI (hmi/index.html)
+55,Control,1,Unmanaged Ethernet switch 16 port,Siemens,SCALANCE XB216,
 56,Safety,1,Configurable safety controller + expansion,Pilz,PNOZmulti 2 m B0 + PNOZ m EF 8DI4DO,
-57,Safety,1,Safety light curtain type 4,SICK,deTec4 Core (900 mm),load-port opening
+57,Safety,2,Safety light curtain type 4 (input LP + output LP openings),SICK,deTec4 Core (900 mm),
 58,Safety,2,Guard locking switches,Schmersal,AZM201,rear doors
 59,Safety,3,E-stop push buttons,Schneider / Pilz,XB5AS8445 / PIT es,
 60,Safety,2,Safety contactors,Siemens,3RT2016-1BB41 + 3RH2911,
@@ -64,9 +64,16 @@ item,group,qty,description,manufacturer,part_no / series,notes
 63,Power,1,DC UPS + battery,MEAN WELL,DR-UPS40,
 64,Power,2,Electronic circuit breakers,Phoenix Contact,CBM E8 24DC / CBM E4 24DC,
 65,Power,1,Main switch lockable,ABB,OT40F3,
-66,Power,9,MCB 1P+N C-curve,Schneider / ABB,iC60N / S201,
-67,Power,1,Enclosure 600x600x250,Rittal,AE 1060.500,+ SK fan filter
-68,Env,2,Fan filter unit 1175x575 H14 EC,Camfil / Terra / local,EC-FFU,ISO class 5 mini-environment
+66,Power,10,MCB 1P+N C-curve,Schneider / ABB,iC60N / S201,
+67,Power,1,Enclosure 800x600x300,Rittal,AE 1280.500,+ SK fan filter
+68,Env,2,Fan filter unit H14 EC (1175x575 rear + 575x575 front-middle),Camfil / Terra / local,EC-FFU,top over the input LP left open for OHT
 69,Env,1,Ionizer bar,SMC,IZS42,over bag well
 70,Ops,1,Signal tower,Patlite,LR6,
-71,Load port,1,SEMI E84 optical PIO transceiver for OHT/AGV hand-off,Hokuyo,DMS series (E84),only if OHT/AGV delivers carriers; wire to PLC (8 in/8 out)
+71,Load port,3,SEMI E84 optical PIO (input LP: OHT top + AGV front; output LP: AGV),Hokuyo,DMS series (E84),wired to the E84 DI/DQ modules on -X6
+72,Packing,1,PE inner-bag fold set: 2 tucker cylinders + 2 fold paddle rotary actuators + hold-down,SMC,CDQ2B16-40 (x2) / MSQB30A (x2) / CDQ2B25-30,"on the bag head, 250 mm below the ALU openers"
+73,Packing,1,Bag head carriage plate + gantry (2020 + 8 mm Al plate),local,machined Al 6082,"carries openers, fold set, clamp, jaws, nozzle"
+74,Output LP,1,Output LP stopper cylinder + bridge plate,SMC,CDQ2B20-15 + Al plate,stopper lowered during AGV transfer
+75,Load port,2,"Load port status LED bars (load/unload, busy, auto)",Patlite,LR4 / SKH-M1,one per port
+76,Online,1,"GEM gateway IPC (fanless, 2 x LAN, Linux)",Siemens / Advantech,SIMATIC IPC127E or UNO-2271G,"runs online/afp_gem_gateway.py (SECS/GEM, HSMS port 5000)"
+77,Online,1,Gateway software,open source,secsgem 0.3.0 + python-snap7,PUT/GET to DB100 must be enabled in the CPU
+78,Load port,1,"Changeover relay module OHT / AGV PIO head (input LP, 8 in + 8 out)",Phoenix Contact,PLC-RSC 24DC/21-21 (x8) or 2 x PLC-V8C,only when both an OHT and an AGV head are fitted on the input LP
