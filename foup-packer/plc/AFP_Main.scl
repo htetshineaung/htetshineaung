@@ -1,0 +1,738 @@
+// =====================================================================
+//  AUTO FOUP / FOSB PACKER  -  S7-1200   Rev B : HMI DB, sequence, OB1
+//  Two-layer pack: inner PE bag (folded) + outer ALU bag (vac/N2, sealed),
+//  label on the FOUP back-plate face, input & output load ports with E84,
+//  online control through DB_HOST (SECS/GEM gateway).
+//  Needs: AFP_Types_and_Blocks.scl, AFP_Host.scl, tag table plc_tags_TIA.csv,
+//         technology objects "Axis_ZLift" and "Axis_Head" (TO_PositioningAxis).
+// =====================================================================
+
+DATA_BLOCK "DB_HMI"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+NON_RETAIN
+   STRUCT
+      Cmd_Start      : Bool;
+      Cmd_Stop       : Bool;          // end-of-cycle stop
+      Cmd_Reset      : Bool;
+      Cmd_Manual     : Bool;
+      Cmd_InAMHS     : Bool := TRUE;  // input LP in E84/AMHS mode (else manual load)
+      Cmd_OutAMHS    : Bool := TRUE;  // output LP in E84/AMHS mode (else manual unload)
+      Man            : STRUCT
+         ALUO_Ext : Bool; ALUO_Ret : Bool; PEO_Ext : Bool; PEO_Ret : Bool;
+         Tuck_Work : Bool; Tuck_Home : Bool; Fold_Work : Bool; Fold_Home : Bool;
+         HD_Down : Bool; HD_Up : Bool; Clamp_Close : Bool; Clamp_Open : Bool;
+         Noz_Ext : Bool; Noz_Ret : Bool; Jaw_Close : Bool; Jaw_Open : Bool;
+         ALUCupVac : Bool; PECupVac : Bool;
+         NozVac : Bool; NozN2 : Bool; Out_Fwd : Bool; OutStop_Down : Bool;
+         Lift_Up : Bool; Lift_Down : Bool; Lift_Home : Bool; Lift_GoTo : Bool;
+         Lift_Target_mm : Real;
+         Head_Up : Bool; Head_Down : Bool; Head_Home : Bool; Head_GoTo : Bool;
+         Head_Target_mm : Real;
+         Sh_In : Bool; Sh_Out : Bool; InShut_Open : Bool; InShut_Close : Bool;    // Rev C
+         OutShut_Open : Bool; OutShut_Close : Bool; Z0_Fwd : Bool; Z2_Fwd : Bool;
+         EOAT_VacA : Bool; EOAT_VacB : Bool; EOAT_Blow : Bool;
+      END_STRUCT;
+      Cmd_PE_Refill  : Bool;          // HMI refill request (same as the drawer button)
+      Cmd_ALU_Refill : Bool;
+      Recipe         : "UDT_Recipe";
+      Stats          : "UDT_Stats";
+      CarrierID      : String[20];
+      RFID_Done      : Bool;          // set by RFID task (CM1241 + Omron V640 protocol)
+      RFID_OK        : Bool;
+      BarcodeOK      : Bool;          // from Cognex DataMan PROFINET result (match string = carrier ID)
+      BarcodeDone    : Bool;
+      Step           : Int;
+      StepText       : String[40];
+      Mode           : Int;           // 0 idle 1 auto 2 manual 3 homing 4 paused 9 alarm
+      AutoRunning    : Bool;
+      Paused         : Bool;
+      Homed          : Bool;
+      Lift_Pos_mm    : Real;
+      Head_Pos_mm    : Real;
+      Vac_kPa        : Real;
+      N2_Lmin        : Real;
+      SealTemp_C     : Real;
+      CDA_MPa        : Real;
+      PurgeCount     : Int;
+      CycleTime_s    : Real;
+      InPortState    : Int;
+      OutPortState   : Int;
+      InE84State     : Int;
+      OutE84State    : Int;
+      Alarm          : Array[0..31] of Bool;   // texts: plc/alarms.csv
+      AlarmActive    : Bool;
+      ShuttleState   : Int;           // Rev C: FB_Shuttle.State
+      XferState      : Int;           // Rev C: FB_OutTransfer.State
+      EOAT_VacA_kPa  : Real;          // octopus zone A (mouth cups)
+      EOAT_VacB_kPa  : Real;          // octopus zone B (body cups)
+      EOAT_VacMin_kPa : Real := 45.0; // threshold for R_VacA_OK / R_VacB_OK
+      PE_DrawerOpen  : Bool;
+      ALU_DrawerOpen : Bool;
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "FB_PackerSeq"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+   VAR_IN_OUT
+      AxLift : TO_PositioningAxis;
+      AxHead : TO_PositioningAxis;
+   END_VAR
+   VAR
+      step        : Int;
+      stepOld     : Int;
+      tStep       : TON_TIME;
+      tCycle      : TON_TIME;
+      tDebounce   : TON_TIME;
+      robot       : "FB_Robot";
+      lift        : "FB_ZLift";
+      head        : "FB_ZLift";
+      inE84       : "FB_E84Port";
+      outE84      : "FB_E84Port";
+      cylALUA     : "FB_Cylinder";
+      cylALUB     : "FB_Cylinder";
+      cylPEO      : "FB_Cylinder";
+      cylTuck     : "FB_Cylinder";
+      cylFold     : "FB_Cylinder";
+      cylHD       : "FB_Cylinder";
+      cylClamp    : "FB_Cylinder";
+      cylNoz      : "FB_Cylinder";
+      cylJaw      : "FB_Cylinder";
+      shuttle     : "FB_Shuttle";      // Rev C input port shuttle + shutter
+      xfer        : "FB_OutTransfer";  // Rev C zone 0 -> 1 -> 2 + output shutter
+      drwPE       : "FB_Drawer";
+      drwALU      : "FB_Drawer";
+      tBlink      : TON_TIME;
+      blink       : Bool;
+      shReqIn     : Bool;
+      shReqOut    : Bool;
+      ejectReq    : Bool;
+      cmdA        : Byte;
+      cmdB        : Byte;
+      cylStop     : "FB_Cylinder";
+      rReq        : Bool;
+      rJob        : Byte;
+      liftMove    : Bool;
+      liftTarget  : Real;
+      liftHome    : Bool;
+      headMove    : Bool;
+      headTarget  : Real;
+      headHome    : Bool;
+      cALU : Bool; cPEO : Bool; cTuck : Bool; cFold : Bool; cHD : Bool;
+      cClamp : Bool; cNoz : Bool; cJaw : Bool; cStopDown : Bool;
+      outALUVac : Bool; outPEVac : Bool; outNozVac : Bool; outNozN2 : Bool;
+      outRopex : Bool; outLabel : Bool;
+      purge       : Int;
+      i           : Int;
+      safeOK      : Bool;
+      manual      : Bool;
+      remote      : Bool;
+      resetPulse  : Bool;
+      startReq    : Bool;
+      stopReq     : Bool;
+      rejectReq   : Bool;          // host cancelled the carrier: give it back on the input LP
+      inSeen      : Bool;
+      outSeen     : Bool;
+      modeOld     : Int;
+      cmdSeqOld   : Int;
+      procSeqOld  : Int;
+      rtStart     : R_TRIG;
+      rtReset     : R_TRIG;
+      inPresent   : Bool;
+      inAbsent    : Bool;
+      v           : Real;
+      hb          : Int;
+   END_VAR
+BEGIN
+   // ================= conditions & commands =========================
+   #safeOK := "SAF_OK" AND "CDA_PressOK";
+   #manual := "SW_Manual" AND "DB_HMI".Cmd_Manual;
+   #remote := "DB_HOST".Host_OnlineRemote AND "DB_HOST".Host_LinkOK;
+   #inPresent := "IN_Present" AND "IN_Placed1" AND "IN_Placed2" AND "IN_Placed3";
+   #inAbsent := NOT "IN_Present" AND NOT "IN_Placed1" AND NOT "IN_Placed2" AND NOT "IN_Placed3";
+   // local START only in ONLINE-LOCAL / OFFLINE (GEM rule); RESET always local
+   #rtStart(CLK := ("PB_Start" OR "DB_HMI".Cmd_Start) AND NOT #remote);
+   #rtReset(CLK := "PB_Reset" OR "DB_HMI".Cmd_Reset);
+   #startReq := #rtStart.Q;
+   #resetPulse := #rtReset.Q;
+   #stopReq := "DB_HMI".Cmd_Stop OR "PB_Stop" = FALSE;    // PB_Stop is NC
+   "DB_HMI".Cmd_Start := FALSE;
+   "DB_HMI".Cmd_Reset := FALSE;
+   // host remote commands (one per CmdSeq)
+   IF "DB_HOST".CmdSeq <> #cmdSeqOld THEN
+      #cmdSeqOld := "DB_HOST".CmdSeq;
+      IF #remote THEN
+         CASE "DB_HOST".CmdCode OF
+            1: #startReq := TRUE;
+            2: "DB_HMI".Cmd_Stop := TRUE;
+            3: "DB_HMI".Paused := TRUE;
+            4: "DB_HMI".Paused := FALSE;
+            5: "DB_HMI".Alarm[25] := TRUE; "FC_PushEvent"(1080);     // CycleAborted
+            6: #resetPulse := TRUE;
+            7: ;  // PP_SELECT: recipe table lookup (RecipeNo) - load into DB_HMI.Recipe here
+         END_CASE;
+      END_IF;
+      "DB_HOST".CmdSeqAck := #cmdSeqOld;
+   END_IF;
+
+   // ================= analog scaling (0..27648 = 0..10 V) ============
+   #v := INT_TO_REAL("AI_NozzleVac") / 2764.8;
+   "DB_HMI".Vac_kPa := -101.3 + (#v - 1.0) / 4.0 * 101.3;
+   #v := INT_TO_REAL("AI_N2Flow") / 2764.8;
+   "DB_HMI".N2_Lmin := (#v - 1.0) / 4.0 * 50.0;
+   "DB_HMI".SealTemp_C := INT_TO_REAL("AI_SealTemp") / 27648.0 * 300.0;
+   #v := INT_TO_REAL("AI_CDAPress") / 2764.8;
+   "DB_HMI".CDA_MPa := (#v - 1.0) / 4.0;
+
+   // ================= alarms (bit n -> ALID n+1) =====================
+   "DB_HMI".Alarm[0] := NOT "SAF_OK";
+   "DB_HMI".Alarm[1] := NOT "CDA_PressOK";
+   "DB_HMI".Alarm[2] := NOT "N2_PressOK";
+   "DB_HMI".Alarm[3] := #robot.Error;
+   "DB_HMI".Alarm[4] := #lift.Error OR #head.Error;
+   "DB_HMI".Alarm[5] := #cylALUA.Alarm OR #cylALUB.Alarm OR #cylPEO.Alarm;
+   "DB_HMI".Alarm[6] := #cylClamp.Alarm OR #cylTuck.Alarm OR #cylFold.Alarm OR #cylHD.Alarm;
+   "DB_HMI".Alarm[7] := #cylNoz.Alarm;
+   "DB_HMI".Alarm[8] := #cylJaw.Alarm;
+   "DB_HMI".Alarm[9] := #cylStop.Alarm;
+   "DB_HMI".Alarm[10] := NOT "ROPEX_AlarmNC";
+   "DB_HMI".Alarm[11] := "LBL_Error";
+   "DB_HMI".Alarm[12] := "OUT_M1_Err" OR "OUT_M2_Err" OR "Z0_MDR_Err";
+   "DB_HMI".Alarm[13] := NOT "FFU1_Alarm" OR NOT "FFU2_Alarm";
+   "DB_HMI".Alarm[14] := NOT "CAB_TempOK" OR NOT "PSU_DCOK";
+   "DB_HMI".Alarm[15] := #drwPE.Alarm OR #drwALU.Alarm;           // empty / forced open
+   "DB_HMI".Alarm[24] := #drwPE.Warn OR #drwALU.Warn;
+   "DB_HMI".Alarm[28] := #shuttle.Error;
+   "DB_HMI".Alarm[29] := #xfer.Error;
+   "DB_HMI".Alarm[30] := "EOAT_DoubleBag" AND "R_Busy";
+   "DB_HMI".Alarm[31] := NOT "SEAL_PressOK" AND #cylJaw.IsExtended;
+   "DB_HMI".Alarm[26] := #inE84.Error;
+   "DB_HMI".Alarm[27] := #outE84.Error;
+   IF #resetPulse THEN
+      FOR #i := 16 TO 23 DO "DB_HMI".Alarm[#i] := FALSE; END_FOR;
+      "DB_HMI".Alarm[25] := FALSE;
+   END_IF;
+   "DB_HMI".AlarmActive := FALSE;
+   FOR #i := 0 TO 31 DO
+      IF "DB_HMI".Alarm[#i] AND #i <> 13 AND #i <> 15 AND #i <> 24 AND #i <> 26 AND #i <> 27 AND #i <> 30 THEN
+         "DB_HMI".AlarmActive := TRUE;   // 13,15,24,30 warnings (15: cycle waits at the bag step); 26/27 port only
+      END_IF;
+   END_FOR;
+   "DB_HOST".AlarmWord := 0;
+   FOR #i := 0 TO 31 DO
+      IF "DB_HMI".Alarm[#i] THEN "DB_HOST".AlarmWord := "DB_HOST".AlarmWord OR SHL(IN := DW#1, N := #i); END_IF;
+   END_FOR;
+
+   // ================= step timer ====================================
+   IF #step <> #stepOld THEN #tStep(IN := FALSE, PT := T#1H); #stepOld := #step; END_IF;
+   #tStep(IN := NOT "DB_HMI".Paused, PT := T#1H);
+
+   IF "DB_HMI".AlarmActive AND NOT #manual AND #step <> 0 THEN #step := 900; END_IF;
+
+   // ================= sequence ======================================
+   IF NOT "DB_HMI".Paused OR #step = 900 THEN
+   CASE #step OF
+      0:  // IDLE
+         "DB_HMI".StepText := 'Idle - START (local) or host START';
+         #rReq := FALSE; #ejectReq := FALSE; #outRopex := FALSE;
+         IF #startReq AND "SW_Auto" AND NOT "DB_HMI".AlarmActive THEN #step := 10; END_IF;
+
+      10: // HOME
+         "DB_HMI".StepText := 'Homing robot, lift, head, actuators';
+         #cALU := FALSE; #cPEO := FALSE; #cTuck := FALSE; #cFold := FALSE; #cHD := FALSE;
+         #cClamp := FALSE; #cNoz := FALSE; #cJaw := FALSE;
+         #outALUVac := FALSE; #outPEVac := FALSE; #outNozVac := FALSE; #outNozN2 := FALSE;
+         #rJob := 3; #rReq := NOT #robot.Done AND NOT #inE84.TransferActive;
+         #liftHome := NOT #lift.Homed; #headHome := NOT #head.Homed;
+         IF #robot.Done AND "R_AtHome" AND #lift.Homed AND #head.Homed AND #cylALUA.IsRetracted
+            AND #cylPEO.IsRetracted AND #cylFold.IsRetracted AND #cylNoz.IsRetracted
+            AND #cylJaw.IsRetracted AND NOT #shuttle.Moving AND NOT #shuttle.Error THEN
+            #rReq := FALSE; #liftHome := FALSE; #headHome := FALSE; "DB_HMI".Homed := TRUE;
+            "DB_HMI".AutoRunning := TRUE; #step := 20;
+         END_IF;
+
+      20: // WAIT CARRIER on input LP (E84 load or manual)
+         "DB_HMI".StepText := 'Waiting for carrier on input LP';
+         #headTarget := "DB_HMI".Recipe.HeadWork_mm; #headMove := TRUE;
+         #tDebounce(IN := #inPresent AND NOT #inE84.TransferActive AND #shuttle.AtOut AND "SAF_InShutterSafe"
+                    AND NOT #rejectReq, PT := T#2S);
+         IF "DB_HMI".Cmd_Stop THEN
+            "DB_HMI".Cmd_Stop := FALSE; "DB_HMI".AutoRunning := FALSE; #headMove := FALSE; #step := 0;
+         ELSIF #tDebounce.Q AND #drwPE.Available AND #drwALU.Available THEN
+            #tDebounce(IN := FALSE, PT := T#2S);
+            #tCycle(IN := FALSE, PT := T#1H);
+            #headMove := FALSE;
+            "DB_HMI".RFID_Done := FALSE; "DB_HMI".RFID_OK := FALSE; "DB_HOST".IDReadDone := FALSE; "DB_HOST".CarrierID := '';
+            "FC_PushEvent"(1001);          // InPort_CarrierArrived
+            #step := 25;
+         END_IF;
+
+      25: // CARRIER ID
+         "DB_HMI".StepText := 'Reading carrier ID (RFID E99)';
+         IF "DB_HMI".RFID_Done AND "DB_HMI".RFID_OK THEN
+            "DB_HOST".CarrierID := "DB_HMI".CarrierID; "DB_HOST".IDReadDone := TRUE;
+            "FC_PushEvent"(1002);          // InPort_CarrierIDRead
+            IF #remote THEN "DB_HOST".WaitingHost := TRUE; "FC_PushEvent"(1003); #step := 27;
+            ELSE #step := 28;
+            END_IF;
+         ELSIF #tStep.ET > T#10S THEN "DB_HMI".Alarm[16] := TRUE; #step := 900;
+         END_IF;
+
+      27: // WAIT HOST: ProceedWithCarrier / CancelCarrier (E87 ID verification)
+         "DB_HMI".StepText := 'Waiting for host: proceed / cancel';
+         IF "DB_HOST".ProceedSeq <> #procSeqOld THEN
+            #procSeqOld := "DB_HOST".ProceedSeq;
+            "DB_HOST".ProceedSeqAck := #procSeqOld;
+            "DB_HOST".WaitingHost := FALSE;
+            IF "DB_HOST".ProceedAction = 1 THEN "FC_PushEvent"(1010); #step := 28;     // PackStarted
+            ELSE #rejectReq := TRUE; #step := 20;                                     // give back via E84 unload
+            END_IF;
+         ELSIF #tStep.ET > T#300S THEN "DB_HMI".Alarm[16] := TRUE; #step := 900;
+         END_IF;
+
+      28: // Rev C: shuttle carries the carrier through the shutter tunnel to the inner pick position
+         "DB_HMI".StepText := 'Shuttle in: carrier to pick position';
+         #shReqIn := TRUE;
+         IF #shuttle.AtIn THEN #shReqIn := FALSE; #step := 30;
+         ELSIF #shuttle.Error THEN #shReqIn := FALSE; #step := 900;
+         END_IF;
+
+      30: // ALU (outer) bag from the ALU drawer (octopus gripper) -> head openers
+         "DB_HMI".StepText := SEL(G := #drwALU.Available, IN0 := 'Waiting: ALU drawer (refill / closed)',
+                                  IN1 := 'Robot: ALU outer bag to bag head');
+         #rJob := 1; #rReq := #drwALU.Available OR #robot.Busy;
+         #outALUVac := #tStep.ET > T#2S;    // cups ready when robot presents the bag mouth
+         IF #robot.Done THEN #rReq := FALSE; #step := 32; END_IF;
+
+      32: // open ALU mouth
+         "DB_HMI".StepText := 'Opening ALU bag mouth';
+         #outALUVac := TRUE; #cALU := TRUE;
+         IF #cylALUA.IsExtended AND #cylALUB.IsExtended AND "ALU_CupVacOK" AND "HEAD_ALU_Detect" THEN
+            "FC_PushEvent"(1011); #step := 34;
+         ELSIF #tStep.ET > T#8S THEN "DB_HMI".Alarm[17] := TRUE; #step := 900;
+         END_IF;
+
+      34: // PE (inner) bag -> inner openers, inside the ALU mouth
+         "DB_HMI".StepText := SEL(G := #drwPE.Available, IN0 := 'Waiting: PE drawer (refill / closed)',
+                                  IN1 := 'Robot: PE inner bag into ALU bag');
+         #rJob := 2; #rReq := #drwPE.Available OR #robot.Busy;
+         #outPEVac := #tStep.ET > T#2S;
+         IF #robot.Done THEN #rReq := FALSE; #step := 36; END_IF;
+
+      36: // open PE mouth
+         "DB_HMI".StepText := 'Opening PE bag mouth';
+         #outPEVac := TRUE; #cPEO := TRUE;
+         IF #cylPEO.IsExtended AND "PE_CupVacOK" AND "HEAD_PE_Detect" THEN "FC_PushEvent"(1012); #step := 40;
+         ELSIF #tStep.ET > T#8S THEN "DB_HMI".Alarm[17] := TRUE; #step := 900;
+         END_IF;
+
+      40: // lift to receive
+         "DB_HMI".StepText := 'Lift to receive position';
+         #liftTarget := "DB_HMI".Recipe.LiftReceive_mm; #liftMove := TRUE;
+         IF #lift.InPos AND #tStep.ET > T#200MS THEN #liftMove := FALSE; #step := 45; END_IF;
+
+      45: // carrier input LP -> into PE bag (robot turns it so the back plate faces the label side)
+         "DB_HMI".StepText := 'Robot: carrier into PE bag';
+         #rJob := 5; #rReq := (#shuttle.AtIn AND NOT #shuttle.Moving) OR #robot.Done;
+         IF #robot.Done AND "WELL_CarrierIn" THEN
+            #rReq := FALSE; #shReqOut := TRUE;                                  // empty stage goes back out
+            "FC_PushEvent"(1004); "FC_PushEvent"(1013); #step := 50;   // removed from LP / in PE
+         END_IF;
+
+      50: // lift to fold level
+         "DB_HMI".StepText := 'Lift to PE fold level';
+         #liftTarget := "DB_HMI".Recipe.LiftFold_mm; #liftMove := TRUE;
+         IF #lift.InPos AND #tStep.ET > T#200MS THEN #liftMove := FALSE; #step := 52; END_IF;
+
+      52: // release PE mouth
+         "DB_HMI".StepText := 'Release PE mouth';
+         #outPEVac := FALSE; #cPEO := FALSE;
+         IF #cylPEO.IsRetracted AND #tStep.ET > T#300MS THEN #step := 54; END_IF;
+
+      54: // tuck short sides
+         "DB_HMI".StepText := 'PE fold: tuck short sides';
+         #cTuck := TRUE;
+         IF #cylTuck.IsExtended AND #tStep.ET > DINT_TO_TIME(INT_TO_DINT("DB_HMI".Recipe.TuckTime_ms)) THEN
+            #step := 56;
+         END_IF;
+
+      56: // fold long sides over the carrier top
+         "DB_HMI".StepText := 'PE fold: fold long sides';
+         #cFold := TRUE;
+         IF #cylFold.IsExtended THEN #cTuck := FALSE; #step := 58; END_IF;
+
+      58: // press the fold
+         "DB_HMI".StepText := 'PE fold: press';
+         #cHD := #cylTuck.IsRetracted;
+         IF #cylHD.IsExtended AND #tStep.ET > DINT_TO_TIME(INT_TO_DINT("DB_HMI".Recipe.FoldPress_ms)) THEN
+            #cFold := FALSE; #step := 59;
+         END_IF;
+
+      59: // retract fold tools
+         "DB_HMI".StepText := 'PE fold: tools home';
+         IF #cylFold.IsRetracted THEN #cHD := FALSE; END_IF;
+         IF #cylHD.IsRetracted AND #cylFold.IsRetracted THEN "FC_PushEvent"(1020); #step := 60; END_IF;   // InnerBagFolded
+
+      60: // lift below ALU seal line
+         "DB_HMI".StepText := 'Lift to ALU seal level';
+         #liftTarget := "DB_HMI".Recipe.LiftSeal_mm; #liftMove := TRUE;
+         IF #lift.InPos AND #tStep.ET > T#200MS THEN #liftMove := FALSE; #step := 62; END_IF;
+
+      62: // gather ALU mouth
+         "DB_HMI".StepText := 'Gather ALU bag mouth';
+         #outALUVac := FALSE; #cALU := FALSE;
+         IF #cylALUA.IsRetracted AND #cylALUB.IsRetracted THEN #cClamp := TRUE; END_IF;
+         IF #cylClamp.IsExtended THEN #step := 64; END_IF;
+
+      64: // nozzle in
+         "DB_HMI".StepText := 'Insert vacuum / N2 nozzle';
+         #cNoz := TRUE;
+         IF #cylNoz.IsExtended THEN #cJaw := FALSE; #purge := 0; #step := 65; END_IF;
+
+      65: // evacuate
+         "DB_HMI".StepText := 'Evacuating ALU bag';
+         #outNozN2 := FALSE; #outNozVac := TRUE;
+         IF "DB_HMI".Vac_kPa <= "DB_HMI".Recipe.VacSetpoint_kPa THEN
+            #outNozVac := FALSE;
+            IF #purge < "DB_HMI".Recipe.PurgeCycles THEN #step := 66; ELSE #step := 67; END_IF;
+         ELSIF #tStep.ET > DINT_TO_TIME(REAL_TO_DINT("DB_HMI".Recipe.VacTimeout_s * 1000.0)) THEN
+            "DB_HMI".Alarm[18] := TRUE; #step := 900;
+         END_IF;
+
+      66: // N2 fill
+         "DB_HMI".StepText := 'N2 purge fill';
+         #outNozN2 := TRUE;
+         IF "DB_HMI".Vac_kPa >= "DB_HMI".Recipe.N2Fill_kPa THEN
+            #outNozN2 := FALSE; #purge := #purge + 1; #step := 65;
+         ELSIF #tStep.ET > DINT_TO_TIME(REAL_TO_DINT("DB_HMI".Recipe.N2Timeout_s * 1000.0)) THEN
+            "DB_HMI".Alarm[19] := TRUE; #step := 900;
+         END_IF;
+
+      67: // final level
+         "DB_HMI".StepText := 'Final vacuum level';
+         #outNozVac := "DB_HMI".Vac_kPa > "DB_HMI".Recipe.VacFinal_kPa;
+         IF NOT #outNozVac AND #tStep.ET > T#300MS THEN "DB_HOST".VacFinal_kPa := "DB_HMI".Vac_kPa; #step := 70; END_IF;
+
+      70: // impulse seal
+         "DB_HMI".StepText := 'Impulse sealing ALU bag';
+         #cJaw := TRUE;
+         IF #cylJaw.IsExtended AND #tStep.ET > T#300MS THEN #cNoz := FALSE; END_IF;
+         #outRopex := #cylJaw.IsExtended AND #cylNoz.IsRetracted
+                      AND #tStep.ET < DINT_TO_TIME(INT_TO_DINT("DB_HMI".Recipe.SealHeat_ms) + 1500);
+         IF #outRopex THEN "DB_HOST".SealTemp_C := "DB_HMI".SealTemp_C; END_IF;
+         IF NOT "ROPEX_AlarmNC" THEN "DB_HMI".Alarm[20] := TRUE; #step := 900;
+         ELSIF #tStep.ET > DINT_TO_TIME(INT_TO_DINT("DB_HMI".Recipe.SealHeat_ms + "DB_HMI".Recipe.SealCool_ms) + 1500) THEN
+            #outRopex := FALSE; #step := 75;
+         END_IF;
+
+      75: // open jaws & clamp
+         "DB_HMI".StepText := 'Open jaws & clamp';
+         #cJaw := FALSE; #cClamp := FALSE;
+         IF #cylJaw.IsRetracted AND #cylClamp.IsRetracted THEN "FC_PushEvent"(1030); #step := 78; END_IF;  // OuterBagSealed
+
+      78: // raise bag head clear
+         "DB_HMI".StepText := 'Bag head up';
+         #headTarget := "DB_HMI".Recipe.HeadUp_mm; #headMove := TRUE;
+         IF #head.InPos AND #tStep.ET > T#200MS THEN #headMove := FALSE; #step := 80; END_IF;
+
+      80: // lift: back-plate face to label pad
+         "DB_HMI".StepText := 'Lift to label position (back plate)';
+         #liftTarget := "DB_HMI".Recipe.LiftLabel_mm; #liftMove := TRUE;
+         IF #lift.InPos AND #tStep.ET > T#200MS THEN
+            #liftMove := FALSE;
+            IF "DB_HMI".Recipe.LabelEnable THEN #step := 82; ELSE #step := 86; END_IF;
+         END_IF;
+
+      82: // print & tamp label on the back-plate face (label data sent to printer by GEM gateway)
+         "DB_HMI".StepText := 'Label print & apply on back plate';
+         #outLabel := "LBL_Ready" AND "LBL_BackFace" AND #tStep.ET < T#500MS;
+         IF "LBL_Done" AND #tStep.ET > T#1S THEN
+            "FC_PushEvent"(1040); "DB_HMI".BarcodeDone := FALSE;
+            IF "DB_HMI".Recipe.VerifyBarcode THEN #step := 84; ELSE #step := 86; END_IF;
+         ELSIF #tStep.ET > T#15S THEN "DB_HMI".Alarm[21] := TRUE; #step := 900;
+         END_IF;
+
+      84: // verify
+         "DB_HMI".StepText := 'Verify label barcode';
+         IF "DB_HMI".BarcodeDone THEN
+            IF "DB_HMI".BarcodeOK THEN "FC_PushEvent"(1041); #step := 86;
+            ELSE "FC_PushEvent"(1042); "DB_HMI".Alarm[22] := TRUE;
+               "DB_HMI".Stats.Rejected := "DB_HMI".Stats.Rejected + 1; #step := 900;
+            END_IF;
+         ELSIF #tStep.ET > T#5S THEN "DB_HMI".Alarm[22] := TRUE; #step := 900;
+         END_IF;
+
+      86: // wait until zone 1 (inside buffer) is free; the head is already up (step 78)
+         "DB_HMI".StepText := 'Waiting for free output zone 1';
+         IF #xfer.Z1Free AND NOT #xfer.Error AND #head.InPos THEN #step := 88; END_IF;
+
+      88: // lift to 900 mm deck
+         "DB_HMI".StepText := 'Lift pack to output LP level (900)';
+         #liftTarget := "DB_HMI".Recipe.LiftEject_mm; #liftMove := TRUE;
+         IF #lift.InPos AND #tStep.ET > T#200MS THEN #liftMove := FALSE; #step := 90; END_IF;
+
+      90: // roller-top lift + zone 1 drive the sealed pack off the deck (no pusher touches the bag)
+         "DB_HMI".StepText := 'Roller lift: pack out to zone 1';
+         #ejectReq := TRUE;
+         IF #xfer.Ejected OR (#xfer.State = 20 AND NOT "Z0_PackOnDeck") THEN #ejectReq := FALSE; #step := 94;
+         ELSIF #xfer.Error THEN #ejectReq := FALSE; #step := 900;
+         ELSIF #tStep.ET > T#12S THEN #ejectReq := FALSE; "DB_HMI".Alarm[23] := TRUE; #step := 900;
+         END_IF;
+
+      94: // reset well & head for next cycle
+         "DB_HMI".StepText := 'Lift down, head to work position';
+         #liftTarget := "DB_HMI".Recipe.LiftReceive_mm; #liftMove := TRUE;
+         #headTarget := "DB_HMI".Recipe.HeadWork_mm; #headMove := TRUE;
+         IF #lift.InPos AND #head.InPos AND #tStep.ET > T#300MS THEN
+            #liftMove := FALSE; #headMove := FALSE;
+            "DB_HMI".Stats.Good := "DB_HMI".Stats.Good + 1;
+            "DB_HOST".PackCount := "DB_HMI".Stats.Good;
+            "DB_HMI".Stats.LastCycle_s := "DB_HMI".CycleTime_s;
+            "DB_HMI".Stats.AvgCycle_s := 0.9 * "DB_HMI".Stats.AvgCycle_s + 0.1 * "DB_HMI".CycleTime_s;
+            #step := 20;
+         END_IF;
+
+      900: // ALARM
+         "DB_HMI".StepText := 'ALARM - fix cause, press RESET';
+         "DB_HMI".AutoRunning := FALSE;
+         #rReq := FALSE; #liftMove := FALSE; #headMove := FALSE; #outNozVac := FALSE; #outNozN2 := FALSE;
+         #outRopex := FALSE; #ejectReq := FALSE; #shReqIn := FALSE; #outLabel := FALSE;
+         IF #resetPulse AND NOT "DB_HMI".AlarmActive THEN "DB_HMI".Homed := FALSE; #step := 0; END_IF;
+   END_CASE;
+   END_IF;
+
+   #tCycle(IN := #step > 20 AND #step < 900, PT := T#1H);
+   IF #tCycle.IN THEN "DB_HMI".CycleTime_s := DINT_TO_REAL(TIME_TO_DINT(#tCycle.ET)) / 1000.0; END_IF;
+   "DB_HMI".PurgeCount := #purge;
+   "DB_HMI".Step := #step;
+   IF #step = 900 THEN "DB_HMI".Mode := 9;
+   ELSIF #manual THEN "DB_HMI".Mode := 2;
+   ELSIF "DB_HMI".Paused THEN "DB_HMI".Mode := 4;
+   ELSIF #step = 10 THEN "DB_HMI".Mode := 3;
+   ELSIF "DB_HMI".AutoRunning THEN "DB_HMI".Mode := 1;
+   ELSE "DB_HMI".Mode := 0;
+   END_IF;
+   IF "DB_HMI".Mode <> #modeOld THEN #modeOld := "DB_HMI".Mode; "FC_PushEvent"(1070); END_IF;   // ProcessStateChanged
+
+   // ================= E84 load ports =================================
+   #inE84(AutoMode := "KEY_AMHS_Auto" AND "DB_HMI".Cmd_InAMHS AND NOT #manual,
+          EnableLoad := "DB_HMI".AutoRunning AND #step = 20 AND NOT #rejectReq AND #shuttle.AtOut AND "SAF_InShutterSafe",
+          EnableUnload := #rejectReq AND #shuttle.AtOut AND "SAF_InShutterSafe",
+          CarrierPresent := #inPresent, CarrierAbsent := #inAbsent, SafetyOK := "SAF_OK",
+          Reset := #resetPulse, VALID := "IN_E84_VALID", CS_0 := "IN_E84_CS_0", TR_REQ := "IN_E84_TR_REQ",
+          BUSY := "IN_E84_BUSY", COMPT := "IN_E84_COMPT", Link := "IN_E84_Link");
+   "IN_E84_L_REQ" := #inE84.L_REQ;  "IN_E84_U_REQ" := #inE84.U_REQ;  "IN_E84_READY" := #inE84.READY;
+   "IN_E84_HO_AVBL" := #inE84.HO_AVBL;  "IN_E84_ES" := #inE84.ES;
+   IF #inE84.LoadDone THEN "FC_PushEvent"(1061); END_IF;
+   IF #inE84.UnloadDone THEN "FC_PushEvent"(1063); "FC_PushEvent"(1004); #rejectReq := FALSE; END_IF;
+   IF #inE84.State = 40 AND NOT #inSeen THEN "FC_PushEvent"(1060); END_IF;   // E84 transfer started
+   #inSeen := #inE84.State = 40;
+   IF #rejectReq AND #inAbsent AND NOT #inE84.TransferActive THEN #rejectReq := FALSE; END_IF;   // removed by hand
+
+   #outE84(AutoMode := "KEY_AMHS_Auto" AND "DB_HMI".Cmd_OutAMHS AND NOT #manual,
+           EnableLoad := FALSE,
+           EnableUnload := "OUT_Seated" AND (#xfer.State = 0 OR #xfer.State = 20) AND "SAF_OutShutterSafe",
+           CarrierPresent := "OUT_Seated", CarrierAbsent := NOT "OUT_Seated" AND NOT "OUT_Z2_Entry",
+           SafetyOK := "SAF_OK", Reset := #resetPulse,
+           VALID := "OUT_E84_VALID", CS_0 := "OUT_E84_CS_0", TR_REQ := "OUT_E84_TR_REQ",
+           BUSY := "OUT_E84_BUSY", COMPT := "OUT_E84_COMPT", Link := "OUT_E84_Link");
+   "OUT_E84_L_REQ" := #outE84.L_REQ;  "OUT_E84_U_REQ" := #outE84.U_REQ;  "OUT_E84_READY" := #outE84.READY;
+   "OUT_E84_HO_AVBL" := #outE84.HO_AVBL;  "OUT_E84_ES" := #outE84.ES;
+   IF #outE84.State = 40 AND NOT #outSeen THEN "FC_PushEvent"(1062); END_IF;
+   #outSeen := #outE84.State = 40;
+   IF #outE84.UnloadDone THEN "FC_PushEvent"(1063); "FC_PushEvent"(1051); END_IF;
+   // AGV with roller deck: during BUSY the port MDR conveys the pack out over the lowered stopper
+   #cStopDown := #outE84.State = 40 OR (#manual AND "DB_HMI".Man.OutStop_Down);
+
+   "DB_HMI".InPortState := #inE84.PortState;  "DB_HMI".OutPortState := #outE84.PortState;
+   "DB_HMI".InE84State := #inE84.State;       "DB_HMI".OutE84State := #outE84.State;
+
+   // ================= devices ========================================
+   #robot(Request := #rReq AND NOT #manual, JobNo := #rJob,
+          RobReady := "R_Ready", RobBusy := "R_Busy", RobDone := "R_JobDone",
+          RobEcho := "R_JobEcho", RobAlarm := "R_Alarm");
+   "R_Start" := #robot.Start;
+   "R_JobNo" := #robot.JobOut;
+   "R_Enable" := "SAF_OK";
+   "R_Reset" := #resetPulse;
+   "R_Pause" := "DB_HMI".Paused;
+   "R_ShuttleLock" := NOT #shuttle.AtIn OR #shuttle.Moving;
+
+   // ================= Rev C: shuttle, output transfer, drawers, octopus vacuum =========
+   IF #shReqOut AND #shuttle.AtOut THEN #shReqOut := FALSE; END_IF;
+   #shuttle(Enable := "SAF_OK" AND #safeOK,
+            ReqIn := (#shReqIn AND NOT #manual) OR (#manual AND "DB_HMI".Man.Sh_In),
+            ReqOut := ((#shReqOut OR #rejectReq) AND NOT #manual) OR (#manual AND "DB_HMI".Man.Sh_Out),
+            RobotInZone := "R_InLPZone", PortBusy := #inE84.TransferActive, Reset := #resetPulse,
+            StageOut := "IN_StageOut", StageIn := "IN_StageIn", ShutterOpen := "IN_ShutterOpen",
+            ShutterClosed := "IN_ShutterClosed", ShutterSafe := "SAF_InShutterSafe", TunnelClear := "IN_TunnelClear",
+            DrvReady := "SH_Ready", DrvBusy := "SH_Busy", DrvInPos := "SH_InPos", DrvSetonDone := "SH_SetonDone",
+            DrvAlarm := "SH_Alarm", DrvStepEcho := "SH_StepEcho");
+   "SH_SVON" := #shuttle.SVON;  "SH_Drive" := #shuttle.Drive;  "SH_Reset" := #shuttle.DrvReset;
+   "SH_Setup" := #shuttle.Setup;  "SH_Hold" := "DB_HMI".Paused;  "SH_StepNo" := #shuttle.StepNo;
+   "Y_InShutter_Open" := (#shuttle.OpenCmd AND NOT #manual) OR (#manual AND "DB_HMI".Man.InShut_Open AND "IN_TunnelClear");
+   "Y_InShutter_Close" := ((#shuttle.CloseCmd AND NOT #manual) OR (#manual AND "DB_HMI".Man.InShut_Close))
+                          AND "IN_TunnelClear" AND NOT "Y_InShutter_Open";
+
+   #xfer(Enable := "SAF_OK" AND NOT #manual, EjectReq := #ejectReq, PortBusy := #outE84.TransferActive,
+         Reset := #resetPulse, Z0_OnDeck := "Z0_PackOnDeck", Z0_AtExit := "Z0_PackAtExit",
+         Z1_Entry := "OUT_Z1_Entry", Z1_End := "OUT_Z1_End", Z2_Entry := "OUT_Z2_Entry", Seated := "OUT_Seated",
+         ShutterOpen := "OUT_ShutterOpen", ShutterClosed := "OUT_ShutterClosed", ShutterSafe := "SAF_OutShutterSafe",
+         TunnelClear := "OUT_TunnelClear");
+   IF #xfer.Delivered THEN "FC_PushEvent"(1050); END_IF;                // PackAtOutPort
+   "Y_OutShutter_Open" := (#xfer.OpenCmd AND NOT #manual) OR (#manual AND "DB_HMI".Man.OutShut_Open);
+   "Y_OutShutter_Close" := ((#xfer.CloseCmd AND NOT #manual) OR (#manual AND "DB_HMI".Man.OutShut_Close))
+                           AND "OUT_TunnelClear" AND NOT "Y_OutShutter_Open";
+
+   #tBlink(IN := NOT #tBlink.Q, PT := T#500MS);
+   IF #tBlink.Q THEN #blink := NOT #blink; END_IF;
+   #drwPE(Request := "DRW_PE_Request" OR "DB_HMI".Cmd_PE_Refill, RobotUsing := "R_Busy" AND #rJob = 2,
+          Closed := "DRW_PE_Closed", InPlace := "DRW_PE_InPlace", Present := "MAG_PE_Present", Low := "MAG_PE_Low",
+          Empty := "MAG_PE_Empty", Blink := #blink);
+   #drwALU(Request := "DRW_ALU_Request" OR "DB_HMI".Cmd_ALU_Refill, RobotUsing := "R_Busy" AND #rJob = 1,
+           Closed := "DRW_ALU_Closed", InPlace := "DRW_ALU_InPlace", Present := "MAG_ALU_Present",
+           Low := "MAG_ALU_Low", Empty := "MAG_ALU_Empty", Blink := #blink);
+   "DB_HMI".Cmd_PE_Refill := FALSE; "DB_HMI".Cmd_ALU_Refill := FALSE;
+   "DRW_PE_Unlock" := #drwPE.Unlock;  "DRW_ALU_Unlock" := #drwALU.Unlock;
+   "DRW_PE_LED_Refill" := #drwPE.LedRefill;  "DRW_ALU_LED_Refill" := #drwALU.LedRefill;
+   "DRW_PE_LED_Open" := #drwPE.LedOpen;  "DRW_ALU_LED_Open" := #drwALU.LedOpen;
+   "DB_HMI".PE_DrawerOpen := #drwPE.Open;  "DB_HMI".ALU_DrawerOpen := #drwALU.Open;
+   "R_DrawerOK" := NOT #drwPE.Open AND NOT #drwALU.Open;
+
+   // octopus gripper: robot asks for suction per zone over PROFINET, PLC drives the SCPSi via IO-Link
+   #cmdA := 0; #cmdB := 0;
+   IF "R_VacA_Req" OR (#manual AND "DB_HMI".Man.EOAT_VacA) THEN #cmdA := 1; END_IF;
+   IF "R_VacB_Req" OR (#manual AND "DB_HMI".Man.EOAT_VacB) THEN #cmdB := 1; END_IF;
+   IF "R_Blow_Req" OR (#manual AND "DB_HMI".Man.EOAT_Blow) THEN #cmdA := 2; #cmdB := 2; END_IF;
+   "EOAT_VacA_Cmd" := #cmdA;  "EOAT_VacB_Cmd" := #cmdB;
+   "DB_HMI".EOAT_VacA_kPa := INT_TO_REAL("EOAT_VacA_kPa") / 10.0;
+   "DB_HMI".EOAT_VacB_kPa := INT_TO_REAL("EOAT_VacB_kPa") / 10.0;
+   "R_VacA_OK" := "DB_HMI".EOAT_VacA_kPa >= "DB_HMI".EOAT_VacMin_kPa;
+   "R_VacB_OK" := "DB_HMI".EOAT_VacB_kPa >= "DB_HMI".EOAT_VacMin_kPa;
+   "R_BagOK" := "EOAT_BagPresent" AND NOT "EOAT_DoubleBag";
+   "DB_HMI".ShuttleState := #shuttle.State;  "DB_HMI".XferState := #xfer.State;
+
+   #lift(Enable := "SAF_OK",
+         DoHome := #liftHome OR ("DB_HMI".Man.Lift_Home AND #manual),
+         DoMove := (#liftMove AND NOT #manual) OR ("DB_HMI".Man.Lift_GoTo AND #manual),
+         Target_mm := SEL(G := #manual, IN0 := #liftTarget, IN1 := "DB_HMI".Man.Lift_Target_mm),
+         Speed_mms := "DB_HMI".Recipe.LiftSpeed_mms,
+         JogUp := #manual AND "DB_HMI".Man.Lift_Up, JogDown := #manual AND "DB_HMI".Man.Lift_Down,
+         Reset := #resetPulse, Axis := #AxLift);
+   #head(Enable := "SAF_OK",
+         DoHome := #headHome OR ("DB_HMI".Man.Head_Home AND #manual),
+         DoMove := (#headMove AND NOT #manual) OR ("DB_HMI".Man.Head_GoTo AND #manual),
+         Target_mm := SEL(G := #manual, IN0 := #headTarget, IN1 := "DB_HMI".Man.Head_Target_mm),
+         Speed_mms := 150.0,
+         JogUp := #manual AND "DB_HMI".Man.Head_Up, JogDown := #manual AND "DB_HMI".Man.Head_Down,
+         Reset := #resetPulse, Axis := #AxHead);
+   "DB_HMI".Lift_Pos_mm := #lift.Pos_mm;
+   "DB_HMI".Head_Pos_mm := #head.Pos_mm;
+
+   #cylALUA(CmdExtend := #cALU, CmdRetract := NOT #cALU, ManExtend := "DB_HMI".Man.ALUO_Ext,
+            ManRetract := "DB_HMI".Man.ALUO_Ret, ManualMode := #manual, FbExtended := "ALUO_A_Extended",
+            FbRetracted := "ALUO_A_Retracted", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_ALUO_A_Ext" := #cylALUA.Extend;  "Y_ALUO_A_Ret" := #cylALUA.Retract;
+   #cylALUB(CmdExtend := #cALU, CmdRetract := NOT #cALU, ManExtend := "DB_HMI".Man.ALUO_Ext,
+            ManRetract := "DB_HMI".Man.ALUO_Ret, ManualMode := #manual, FbExtended := "ALUO_B_Extended",
+            FbRetracted := "ALUO_B_Retracted", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_ALUO_B_Ext" := #cylALUB.Extend;  "Y_ALUO_B_Ret" := #cylALUB.Retract;
+   #cylPEO(CmdExtend := #cPEO, CmdRetract := NOT #cPEO, ManExtend := "DB_HMI".Man.PEO_Ext,
+           ManRetract := "DB_HMI".Man.PEO_Ret, ManualMode := #manual, FbExtended := "PEO_Extended",
+           FbRetracted := "PEO_Retracted", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_PEO_Ext" := #cylPEO.Extend;  "Y_PEO_Ret" := #cylPEO.Retract;
+   #cylTuck(CmdExtend := #cTuck, CmdRetract := NOT #cTuck, ManExtend := "DB_HMI".Man.Tuck_Work,
+            ManRetract := "DB_HMI".Man.Tuck_Home, ManualMode := #manual, FbExtended := "TUCK_Work",
+            FbRetracted := "TUCK_Home", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_Tuck_Work" := #cylTuck.Extend;  "Y_Tuck_Home" := #cylTuck.Retract;
+   #cylFold(CmdExtend := #cFold, CmdRetract := NOT #cFold, ManExtend := "DB_HMI".Man.Fold_Work,
+            ManRetract := "DB_HMI".Man.Fold_Home, ManualMode := #manual, FbExtended := "FOLD_Work",
+            FbRetracted := "FOLD_Home", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_Fold_Work" := #cylFold.Extend;  "Y_Fold_Home" := #cylFold.Retract;
+   #cylHD(CmdExtend := #cHD, CmdRetract := NOT #cHD, ManExtend := "DB_HMI".Man.HD_Down,
+          ManRetract := "DB_HMI".Man.HD_Up, ManualMode := #manual, FbExtended := "HD_Down",
+          FbRetracted := "HD_Up", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_HD_Down" := #cylHD.Extend;  "Y_HD_Up" := #cylHD.Retract;
+   #cylClamp(CmdExtend := #cClamp, CmdRetract := NOT #cClamp, ManExtend := "DB_HMI".Man.Clamp_Close,
+             ManRetract := "DB_HMI".Man.Clamp_Open, ManualMode := #manual, FbExtended := "CLAMP_Closed",
+             FbRetracted := "CLAMP_Open", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_Clamp_Close" := #cylClamp.Extend;  "Y_Clamp_Open" := #cylClamp.Retract;
+   #cylNoz(CmdExtend := #cNoz, CmdRetract := NOT #cNoz, ManExtend := "DB_HMI".Man.Noz_Ext,
+           ManRetract := "DB_HMI".Man.Noz_Ret, ManualMode := #manual, FbExtended := "NOZ_Extended",
+           FbRetracted := "NOZ_Retracted", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_Noz_Ext" := #cylNoz.Extend;  "Y_Noz_Ret" := #cylNoz.Retract;
+   #cylJaw(CmdExtend := #cJaw, CmdRetract := NOT #cJaw, ManExtend := "DB_HMI".Man.Jaw_Close,
+           ManRetract := "DB_HMI".Man.Jaw_Open, ManualMode := #manual, FbExtended := "SEAL_JawClosed",
+           FbRetracted := "SEAL_JawOpen", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_Jaw_Close" := #cylJaw.Extend;  "Y_Jaw_Open" := #cylJaw.Retract;
+   "Y_SealCool" := #step = 70 AND #tStep.ET > DINT_TO_TIME(INT_TO_DINT("DB_HMI".Recipe.SealHeat_ms));
+   "Y_NozBlow" := #step = 94 AND #tStep.ET < T#300MS;                    // clean the snorkel filter tip
+   #cylStop(CmdExtend := NOT #cStopDown, CmdRetract := #cStopDown, ManExtend := FALSE,
+            ManRetract := FALSE, ManualMode := FALSE, FbExtended := "OUT_StopperUp",
+            FbRetracted := "OUT_StopperDown", Reset := #resetPulse, SafeOK := #safeOK);
+   "Y_OutStop_Up" := #cylStop.Extend;  "Y_OutStop_Down" := #cylStop.Retract;
+
+   "Y_ALUCupVac" := (#outALUVac AND NOT #manual) OR (#manual AND "DB_HMI".Man.ALUCupVac);
+   "Y_ALUCupBlow" := NOT "Y_ALUCupVac" AND #step = 62 AND #tStep.ET < T#300MS;
+   "Y_PECupVac" := (#outPEVac AND NOT #manual) OR (#manual AND "DB_HMI".Man.PECupVac);
+   "Y_PECupBlow" := NOT "Y_PECupVac" AND #step = 52 AND #tStep.ET < T#300MS;
+   "Y_NozVac" := (#outNozVac AND NOT #manual) OR (#manual AND "DB_HMI".Man.NozVac);
+   "Y_NozN2" := ((#outNozN2 AND NOT #manual) OR (#manual AND "DB_HMI".Man.NozN2)) AND "N2_PressOK";
+   "ROPEX_Start" := #outRopex AND "ROPEX_AlarmNC";
+   "ROPEX_Reset" := #resetPulse;
+   // zone 0 = roller-top lift deck, zone 1 = inside buffer, zone 2 = output port (stopper, E84)
+   "Z0_Run" := (#xfer.Z0Run AND #lift.InPos AND NOT #manual) OR (#manual AND "DB_HMI".Man.Z0_Fwd);
+   "OUT_M1_Run" := (#xfer.M1Run AND NOT #manual) OR (#manual AND "DB_HMI".Man.Out_Fwd);
+   "OUT_M2_Run" := (#xfer.M2Run AND NOT #manual) OR (#outE84.State = 40) OR (#manual AND "DB_HMI".Man.Z2_Fwd);
+   "Z0_Dir" := FALSE; "OUT_M1_Dir" := FALSE; "OUT_M2_Dir" := FALSE;    // forward = toward the port (-Y)
+   "LBL_Start" := #outLabel;
+   "LBL_Reset" := #resetPulse;
+
+   // ================= operator signals & host status ==================
+   "TWR_Red" := #step = 900 OR "DB_HMI".AlarmActive;
+   "TWR_Amber" := #step = 20 OR #step = 27 OR #manual OR #drwPE.Warn OR #drwALU.Warn OR #drwPE.Alarm
+                  OR #drwALU.Alarm OR "DB_HMI".Paused;
+   "TWR_Green" := "DB_HMI".AutoRunning AND #step > 20 AND #step < 900 AND NOT "DB_HMI".Paused;
+   "TWR_Buzzer" := #step = 900 AND #tStep.ET < T#5S;
+   "LMP_Start" := #step = 0 AND "SW_Auto" AND NOT #remote;
+   "LMP_Reset" := "DB_HMI".AlarmActive OR NOT "SAF_OK";
+   "IN_LED_Load" := #inE84.PortState = 2 OR (#step = 20 AND #inAbsent AND #shuttle.AtOut);
+   "IN_LED_Busy" := #inE84.TransferActive OR #shuttle.Moving OR (#step >= 25 AND #step <= 28);
+   "IN_LED_Auto" := #inE84.HO_AVBL;
+   "OUT_LED_Unload" := "OUT_Seated" AND NOT #outE84.TransferActive;
+   "OUT_LED_Busy" := #outE84.TransferActive OR #xfer.State >= 30;
+   "OUT_LED_Auto" := #outE84.HO_AVBL;
+   "DOOR_LockReq" := "DB_HMI".AutoRunning OR "R_Busy";
+   "FFU_Enable" := TRUE;
+   "ION_On" := #step >= 30 AND #step <= 75;
+   "CAB_Light" := TRUE;
+
+   #hb := #hb + 1;
+   "DB_HOST".PLC_Heartbeat := #hb MOD 30000;
+   "DB_HOST".Step := #step;
+   "DB_HOST".Mode := "DB_HMI".Mode;
+   "DB_HOST".InPortState := #inE84.PortState;
+   "DB_HOST".OutPortState := #outE84.PortState;
+   "DB_HOST".InCarrier := #inPresent;
+   "DB_HOST".OutPack := "OUT_Seated";
+   "DB_HOST".InE84Active := #inE84.TransferActive;
+   "DB_HOST".OutE84Active := #outE84.TransferActive;
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "IDB_PackerSeq"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+NON_RETAIN
+"FB_PackerSeq"
+BEGIN
+END_DATA_BLOCK
+
+ORGANIZATION_BLOCK "Main"
+TITLE = "Main Program Sweep (Cycle)"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.3
+BEGIN
+   "IDB_PackerSeq"(AxLift := "Axis_ZLift", AxHead := "Axis_Head");
+END_ORGANIZATION_BLOCK

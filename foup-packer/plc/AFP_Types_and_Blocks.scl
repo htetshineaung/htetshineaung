@@ -1,0 +1,546 @@
+// =====================================================================
+//  AUTO FOUP / FOSB PACKER  -  S7-1200 (TIA Portal V18+) external source
+//  File 1/2 : data types + reusable function blocks
+//  Import: Project tree > PLC > External source files > Add new external
+//          file > select this file > right-click > Generate blocks from source
+//  Order : import AFP_Types_and_Blocks.scl first, then AFP_Main.scl
+//  Tags  : import ../electrical/plc_tags_TIA.csv into a PLC tag table
+//          (TIA expects .xlsx: open the CSV in Excel, save as the TIA template)
+// =====================================================================
+
+TYPE "UDT_Recipe"
+VERSION : 0.2
+   STRUCT
+      Name           : String[24] := 'PE+ALU_DEFAULT';
+      PurgeCycles    : Int := 2;          // vacuum -> N2 cycles on the ALU (outer) bag
+      VacSetpoint_kPa: Real := -60.0;     // gauge, end of each evacuation
+      VacFinal_kPa   : Real := -40.0;     // gauge, final level before seal (soft pack)
+      N2Fill_kPa     : Real := -5.0;      // gauge, end of each N2 fill
+      VacTimeout_s   : Real := 20.0;
+      N2Timeout_s    : Real := 10.0;
+      SealHeat_ms    : Int := 1500;       // ROPEX impulse heat time
+      SealCool_ms    : Int := 3000;       // jaws stay closed while cooling
+      SealTemp_C     : Real := 180.0;     // ROPEX setpoint (ALU laminate; set on RES)
+      FoldPress_ms   : Int := 800;        // PE hold-down dwell after folding
+      TuckTime_ms    : Int := 400;        // short-side tuck dwell before long-side fold
+      LiftReceive_mm : Real := 330.0;     // well Z: carrier handed over by robot into the PE bag
+      LiftFold_mm    : Real := 300.0;     // well Z: carrier top just under PE mouth (fold paddles level)
+      LiftSeal_mm    : Real := 240.0;     // well Z: carrier below the ALU seal line
+      LiftLabel_mm   : Real := 520.0;     // well Z: back-plate face centred on label tamp pad
+      LiftEject_mm   : Real := 520.0;     // well Z: pack bottom level with output LP rollers (900 mm)
+      LiftSpeed_mms  : Real := 120.0;
+      HeadWork_mm    : Real := 0.0;       // bag head Z: bag handling / fold / seal
+      HeadUp_mm      : Real := 320.0;     // bag head Z: clear for label & eject
+      LabelEnable    : Bool := TRUE;
+      VerifyBarcode  : Bool := TRUE;
+   END_STRUCT;
+END_TYPE
+
+TYPE "UDT_Stats"
+VERSION : 0.1
+   STRUCT
+      Good          : DInt;
+      Rejected      : DInt;
+      LastCycle_s   : Real;
+      AvgCycle_s    : Real;
+      CarrierID     : String[20];
+   END_STRUCT;
+END_TYPE
+
+// ---------------------------------------------------------------------
+//  FB_Cylinder : double-acting cylinder with two reed switches,
+//  monitoring time, manual mode and alarm output.
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_Cylinder"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      CmdExtend   : Bool;      // auto command (level)
+      CmdRetract  : Bool;
+      ManExtend   : Bool;      // HMI manual buttons (edge)
+      ManRetract  : Bool;
+      ManualMode  : Bool;
+      FbExtended  : Bool;
+      FbRetracted : Bool;
+      Timeout     : Time := T#3S;
+      Reset       : Bool;
+      SafeOK      : Bool;      // valve power present
+   END_VAR
+   VAR_OUTPUT
+      Extend      : Bool;      // solenoid A
+      Retract     : Bool;      // solenoid B
+      IsExtended  : Bool;
+      IsRetracted : Bool;
+      Alarm       : Bool;
+   END_VAR
+   VAR
+      wantExt     : Bool;
+      tonExt      : TON_TIME;
+      tonRet      : TON_TIME;
+   END_VAR
+BEGIN
+   IF #ManualMode THEN
+      IF #ManExtend THEN #wantExt := TRUE; END_IF;
+      IF #ManRetract THEN #wantExt := FALSE; END_IF;
+   ELSE
+      IF #CmdExtend AND NOT #CmdRetract THEN #wantExt := TRUE;
+      ELSIF #CmdRetract THEN #wantExt := FALSE;
+      END_IF;
+   END_IF;
+
+   #Extend := #wantExt AND #SafeOK AND NOT #Alarm;
+   #Retract := NOT #wantExt AND #SafeOK AND NOT #Alarm;
+
+   #IsExtended := #FbExtended AND NOT #FbRetracted;
+   #IsRetracted := #FbRetracted AND NOT #FbExtended;
+
+   #tonExt(IN := #wantExt AND #SafeOK AND NOT #IsExtended, PT := #Timeout);
+   #tonRet(IN := NOT #wantExt AND #SafeOK AND NOT #IsRetracted, PT := #Timeout);
+   IF #tonExt.Q OR #tonRet.Q THEN
+      #Alarm := TRUE;
+   END_IF;
+   IF #Reset THEN
+      #Alarm := FALSE;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// ---------------------------------------------------------------------
+//  FB_ZLift : wrapper around a TO_PositioningAxis (SINAMICS V90 PN,
+//  telegram 3).  Create the technology object "Axis_ZLift" in TIA:
+//  leadscrew 10 mm/rev, SW limits 0..500 mm, homing on ref cam (active).
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_ZLift"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable     : Bool;
+      DoHome     : Bool;           // edge
+      DoMove     : Bool;           // edge
+      Target_mm  : Real;
+      Speed_mms  : Real := 100.0;
+      JogUp      : Bool;
+      JogDown    : Bool;
+      Reset      : Bool;
+   END_VAR
+   VAR_IN_OUT
+      Axis       : TO_PositioningAxis;
+   END_VAR
+   VAR_OUTPUT
+      Ready      : Bool;
+      Homed      : Bool;
+      InPos      : Bool;
+      Busy       : Bool;
+      Pos_mm     : Real;
+      Error      : Bool;
+      ErrorID    : Word;
+   END_VAR
+   VAR
+      mcPower    : MC_POWER;
+      mcHome     : MC_HOME;
+      mcMove     : MC_MOVEABSOLUTE;
+      mcJog      : MC_MOVEJOG;
+      mcReset    : MC_RESET;
+      lastTarget : Real;
+   END_VAR
+BEGIN
+   #mcPower(Axis := #Axis, Enable := #Enable, StartMode := 1, StopMode := 0);
+   #mcReset(Axis := #Axis, Execute := #Reset);
+   #mcHome(Axis := #Axis, Execute := #DoHome AND #mcPower.Status, Mode := 3);
+   #mcMove(Axis := #Axis, Execute := #DoMove AND #mcPower.Status AND #Axis.StatusBits.HomingDone,
+           Position := #Target_mm, Velocity := #Speed_mms);
+   #mcJog(Axis := #Axis, JogForward := #JogUp, JogBackward := #JogDown, Velocity := 20.0);
+
+   #Ready := #mcPower.Status AND NOT #Axis.StatusBits.Error;
+   #Homed := #Axis.StatusBits.HomingDone;
+   #Pos_mm := #Axis.ActualPosition;
+   #Busy := #mcMove.Busy OR #mcHome.Busy OR #mcJog.Busy;
+   #InPos := #Homed AND NOT #Busy AND ABS(#Axis.ActualPosition - #Target_mm) < 0.5;
+   #Error := #mcPower.Error OR #mcHome.Error OR #mcMove.Error OR #Axis.StatusBits.Error;
+   IF #mcMove.Error THEN #ErrorID := #mcMove.ErrorID;
+   ELSIF #mcHome.Error THEN #ErrorID := #mcHome.ErrorID;
+   ELSIF #mcPower.Error THEN #ErrorID := #mcPower.ErrorID;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// ---------------------------------------------------------------------
+//  FB_Robot : job handshake with FANUC R-30iB Mini Plus over PROFINET.
+//  Robot side (TP / KAREL): wait R_Start rising edge, read job number
+//  from GI[1] (mapped to QB201), run job, echo job number on GO[1],
+//  pulse JobDone until R_Start goes low.
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_Robot"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Request    : Bool;        // level: keep TRUE until Done
+      JobNo      : Byte;
+      RobReady   : Bool;
+      RobBusy    : Bool;
+      RobDone    : Bool;
+      RobEcho    : Byte;
+      RobAlarm   : Bool;
+      Timeout    : Time := T#60S;
+   END_VAR
+   VAR_OUTPUT
+      Start      : Bool;
+      JobOut     : Byte;
+      Done       : Bool;
+      Error      : Bool;
+   END_VAR
+   VAR
+      step       : Int;
+      tmo        : TON_TIME;
+   END_VAR
+BEGIN
+   IF NOT #Request THEN
+      #step := 0; #Start := FALSE; #Done := FALSE;
+   END_IF;
+   CASE #step OF
+      0:  IF #Request AND #RobReady AND NOT #RobBusy THEN
+             #JobOut := #JobNo; #step := 10;
+          END_IF;
+      10: #Start := TRUE;
+          IF #RobBusy THEN #step := 20; END_IF;
+      20: IF #RobDone AND #RobEcho = #JobOut THEN
+             #Start := FALSE; #Done := TRUE; #step := 30;
+          END_IF;
+      30: ;  // stay done until Request removed
+   END_CASE;
+   #tmo(IN := #Request AND NOT #Done, PT := #Timeout);
+   #Error := #tmo.Q OR #RobAlarm;
+END_FUNCTION_BLOCK
+
+// ---------------------------------------------------------------------
+//  FB_E84Port : SEMI E84 passive-equipment handshake for one load port.
+//  The same FB serves the input LP (load by OHT/AGV, unload of a rejected
+//  carrier) and the output LP (unload of the finished pack by AGV).
+//  Timers TP1..TP5 per SEMI E84 (defaults; align with the fab AMHS).
+//  ES is driven ON only while SafetyOK (wire ES through a PNOZmulti safe
+//  output as well, see electrical sheet 3).
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_E84Port"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      AutoMode       : Bool;       // port in AMHS (E84) mode (key switch + HMI/host)
+      EnableLoad     : Bool;       // equipment accepts a carrier now
+      EnableUnload   : Bool;       // equipment offers a carrier/pack now
+      CarrierPresent : Bool;       // all placement / seated sensors ON
+      CarrierAbsent  : Bool;       // all presence sensors OFF
+      SafetyOK       : Bool;
+      Reset          : Bool;
+      VALID          : Bool;
+      CS_0           : Bool;
+      TR_REQ         : Bool;
+      BUSY           : Bool;
+      COMPT          : Bool;
+      Link           : Bool;       // optical PIO "GO" (link established)
+      TP1 : Time := T#2S;          // L/U_REQ ON  -> TR_REQ ON
+      TP2 : Time := T#2S;          // READY ON    -> BUSY ON
+      TP3 : Time := T#60S;         // BUSY ON     -> carrier placed / removed
+      TP4 : Time := T#60S;         // L/U_REQ OFF -> BUSY OFF
+      TP5 : Time := T#2S;          // READY OFF   -> VALID OFF
+   END_VAR
+   VAR_OUTPUT
+      L_REQ          : Bool;
+      U_REQ          : Bool;
+      READY          : Bool;
+      HO_AVBL        : Bool;
+      ES             : Bool;
+      TransferActive : Bool;       // interlock: robot / pusher / MDR must keep out
+      LoadDone       : Bool;       // one-scan pulse
+      UnloadDone     : Bool;       // one-scan pulse
+      Error          : Bool;
+      ErrCode        : Int;        // 1..5 = TP1..TP5 timeout, 6 = VALID dropped, 7 = link lost
+      State          : Int;
+      PortState      : Int;        // E87: 0 OutOfService 1 TransferBlocked 2 ReadyToLoad 3 ReadyToUnload
+   END_VAR
+   VAR
+      isLoad : Bool;
+      tmo    : TON_TIME;
+      tLim   : Time;
+      last   : Int;
+   END_VAR
+BEGIN
+   #LoadDone := FALSE;
+   #UnloadDone := FALSE;
+   IF #State <> #last THEN #tmo(IN := FALSE, PT := T#1H); #last := #State; END_IF;
+   #tmo(IN := TRUE, PT := T#1H);
+
+   IF #State >= 20 AND #State < 60 AND (NOT #VALID OR NOT #Link) THEN
+      #ErrCode := SEL(G := #Link, IN0 := 7, IN1 := 6); #State := 900;
+   END_IF;
+
+   CASE #State OF
+      0:  // idle, offer hand-off
+         #L_REQ := FALSE; #U_REQ := FALSE; #READY := FALSE;
+         IF #VALID AND #CS_0 AND #AutoMode AND #SafetyOK THEN
+            IF #EnableLoad AND #CarrierAbsent THEN #isLoad := TRUE; #L_REQ := TRUE; #State := 20;
+            ELSIF #EnableUnload AND #CarrierPresent THEN #isLoad := FALSE; #U_REQ := TRUE; #State := 20;
+            END_IF;
+         END_IF;
+      20: #tLim := #TP1;            // wait TR_REQ
+         IF #TR_REQ THEN #READY := TRUE; #State := 30; END_IF;
+      30: #tLim := #TP2;            // wait BUSY
+         IF #BUSY THEN #State := 40; END_IF;
+      40: #tLim := #TP3;            // transfer in progress
+         IF #isLoad AND #CarrierPresent THEN #L_REQ := FALSE; #State := 50;
+         ELSIF NOT #isLoad AND #CarrierAbsent THEN #U_REQ := FALSE; #State := 50;
+         END_IF;
+      50: #tLim := #TP4;            // wait BUSY off, TR_REQ off, COMPT on
+         IF NOT #BUSY AND NOT #TR_REQ AND #COMPT THEN #READY := FALSE; #State := 60; END_IF;
+      60: #tLim := #TP5;            // wait VALID / COMPT off
+         IF NOT #VALID AND NOT #COMPT THEN
+            #LoadDone := #isLoad; #UnloadDone := NOT #isLoad; #State := 0;
+         END_IF;
+      900: // error: stop offering, keep ES, wait for reset with VALID off
+         #L_REQ := FALSE; #U_REQ := FALSE; #READY := FALSE;
+         IF #Reset AND NOT #VALID THEN #ErrCode := 0; #State := 0; END_IF;
+   END_CASE;
+
+   IF #State >= 20 AND #State <= 60 AND #tmo.ET > #tLim THEN
+      #ErrCode := #State / 10 - 1;   // 20->1 (TP1) ... 60->5 (TP5)
+      #State := 900;
+   END_IF;
+
+   #Error := #State = 900;
+   #TransferActive := (#State > 0 AND #State < 900) OR #VALID;
+   #HO_AVBL := #AutoMode AND #SafetyOK AND NOT #Error AND (#EnableLoad OR #EnableUnload OR #State > 0);
+   #ES := #SafetyOK;
+   IF NOT #AutoMode OR #Error THEN #PortState := 0;
+   ELSIF #TransferActive THEN #PortState := 1;
+   ELSIF #EnableLoad AND #CarrierAbsent THEN #PortState := 2;
+   ELSIF #EnableUnload AND #CarrierPresent THEN #PortState := 3;
+   ELSE #PortState := 1;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// =====================================================================================================
+// Rev C  FB_Shuttle : input port shuttle stage (SMC LEFS40 + JXCP1, step data 0 = OUTER, 1 = INNER)
+//        with the interlocked vertical shutter (MY1H25 + BNS260). The shutter is open ONLY while the
+//        stage is in transit; the robot may enter the pick zone only when AtIn AND NOT Moving.
+// =====================================================================================================
+FUNCTION_BLOCK "FB_Shuttle"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable        : Bool;     // safety OK, drive power on
+      ReqIn         : Bool;     // carry the carrier OUTER -> INNER
+      ReqOut        : Bool;     // return the stage INNER -> OUTER
+      RobotInZone   : Bool;     // robot TCP in the pick zone (DCS) -> never move
+      PortBusy      : Bool;     // E84 transfer active on the port -> never move
+      Reset         : Bool;
+      StageOut      : Bool;     // auto switch outer
+      StageIn       : Bool;     // auto switch inner
+      ShutterOpen   : Bool;
+      ShutterClosed : Bool;
+      ShutterSafe   : Bool;     // BNS260 via PNOZ
+      TunnelClear   : Bool;
+      DrvReady      : Bool;     // JXCP1 SVRE
+      DrvBusy       : Bool;
+      DrvInPos      : Bool;
+      DrvSetonDone  : Bool;
+      DrvAlarm      : Bool;
+      DrvStepEcho   : Byte;
+      tMove         : Time := T#6S;
+      tShutter      : Time := T#4S;
+   END_VAR
+   VAR_OUTPUT
+      AtOut       : Bool;
+      AtIn        : Bool;
+      Moving      : Bool;
+      OpenCmd     : Bool;      // valve: shutter up
+      CloseCmd    : Bool;      // valve: shutter down
+      SVON        : Bool;
+      Drive       : Bool;
+      DrvReset    : Bool;
+      Setup       : Bool;
+      StepNo      : Byte;
+      Error       : Bool;
+      ErrCode     : Int;       // 1 home, 2 shutter open, 3 move, 4 tunnel/shutter close, 5 drive alarm
+      State       : Int;
+   END_VAR
+   VAR
+      target : Byte;
+      tmo    : TON_TIME;
+      last   : Int;
+   END_VAR
+BEGIN
+   IF #State <> #last THEN #tmo(IN := FALSE, PT := T#1H); #last := #State; END_IF;
+   #tmo(IN := TRUE, PT := T#1H);
+   #SVON := #Enable;
+   #DrvReset := #Reset AND #DrvAlarm;
+   IF #DrvAlarm AND #State <> 900 THEN #ErrCode := 5; #State := 900; END_IF;
+   IF NOT #Enable AND #State > 0 AND #State < 900 THEN #State := 0; END_IF;
+
+   CASE #State OF
+      0:  // power-up: return to origin once
+         #Drive := FALSE; #OpenCmd := FALSE; #CloseCmd := TRUE;
+         IF #Enable AND #DrvReady THEN
+            IF #DrvSetonDone THEN #State := 50;          // close/verify the shutter, then idle
+            ELSIF NOT #RobotInZone AND NOT #PortBusy THEN #State := 5; END_IF;
+         END_IF;
+      5:  // origin search: origin = INNER end (stroke 0). Open the shutter first - the stage may be outside.
+         #CloseCmd := FALSE; #OpenCmd := TRUE;
+         #Setup := #ShutterOpen;
+         IF #DrvSetonDone THEN #Setup := FALSE; #State := 50;
+         ELSIF #tmo.ET > T#20S THEN #Setup := FALSE; #ErrCode := 1; #State := 900; END_IF;
+      10: // idle, shutter closed
+         #Drive := FALSE; #OpenCmd := FALSE; #CloseCmd := TRUE;
+         IF #ReqIn AND #StageOut AND NOT #RobotInZone AND NOT #PortBusy THEN #target := 1; #State := 20;
+         ELSIF #ReqOut AND #StageIn AND NOT #RobotInZone AND NOT #PortBusy THEN #target := 0; #State := 20;
+         END_IF;
+      20: // open the shutter
+         #CloseCmd := FALSE; #OpenCmd := TRUE;
+         IF #ShutterOpen AND NOT #ShutterClosed THEN #State := 30;
+         ELSIF #tmo.ET > #tShutter THEN #ErrCode := 2; #State := 900; END_IF;
+      30: // start the move (step data)
+         #StepNo := #target; #Drive := TRUE;
+         IF #DrvBusy OR #tmo.ET > T#300MS THEN #Drive := FALSE; #State := 40; END_IF;
+      40: // moving
+         IF NOT #DrvBusy AND #DrvInPos AND #DrvStepEcho = #target
+            AND ((#target = 1 AND #StageIn) OR (#target = 0 AND #StageOut)) THEN #State := 50;
+         ELSIF #tmo.ET > #tMove THEN #ErrCode := 3; #State := 900; END_IF;
+      50: // close the shutter behind the stage
+         #OpenCmd := FALSE;
+         #CloseCmd := #TunnelClear;
+         IF #ShutterClosed AND #ShutterSafe THEN #State := 10;
+         ELSIF #tmo.ET > #tShutter + T#2S THEN #ErrCode := 4; #State := 900; END_IF;
+      900:
+         #Drive := FALSE; #Setup := FALSE; #OpenCmd := FALSE;
+         #CloseCmd := #TunnelClear;          // never close onto a carrier
+         IF #Reset AND NOT #DrvAlarm THEN #ErrCode := 0; #State := 0; END_IF;
+   END_CASE;
+
+   #AtOut := #State = 10 AND #StageOut;
+   #AtIn := #State = 10 AND #StageIn;
+   #Moving := #State >= 20 AND #State <= 50;
+   #Error := #State = 900;
+END_FUNCTION_BLOCK
+
+// =====================================================================================================
+// Rev C  FB_OutTransfer : zone 0 (roller-top lift in the well) -> zone 1 (inside buffer) -> shutter ->
+//        zone 2 (output port, stopper). Zone 1 holds one pack while zone 2 waits for E84 unload.
+// =====================================================================================================
+FUNCTION_BLOCK "FB_OutTransfer"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable        : Bool;
+      EjectReq      : Bool;     // sequencer: lift is at 900, drive the pack off the deck
+      PortBusy      : Bool;     // E84 transfer on the output port
+      Reset         : Bool;
+      Z0_OnDeck     : Bool;
+      Z0_AtExit     : Bool;
+      Z1_Entry      : Bool;
+      Z1_End        : Bool;
+      Z2_Entry      : Bool;
+      Seated        : Bool;     // zone 2 at stopper
+      ShutterOpen   : Bool;
+      ShutterClosed : Bool;
+      ShutterSafe   : Bool;
+      TunnelClear   : Bool;
+      tEject        : Time := T#8S;
+      tTransfer     : Time := T#15S;
+   END_VAR
+   VAR_OUTPUT
+      Z0Run       : Bool;
+      M1Run       : Bool;
+      M2Run       : Bool;
+      OpenCmd     : Bool;
+      CloseCmd    : Bool;
+      Z1Free      : Bool;      // zone 1 can accept the next pack
+      Ejected     : Bool;      // one scan: pack fully on zone 1
+      Delivered   : Bool;      // one scan: pack seated at the port (-> CE PackAtOutPort)
+      Error       : Bool;
+      ErrCode     : Int;       // 1 eject, 2 shutter, 3 transfer, 4 shutter close
+      State       : Int;       // 0 idle 10 eject 20 accumulate 30 open 40 transfer 50 close 900
+   END_VAR
+   VAR
+      tmo  : TON_TIME;
+      last : Int;
+   END_VAR
+BEGIN
+   #Ejected := FALSE; #Delivered := FALSE;
+   IF #State <> #last THEN #tmo(IN := FALSE, PT := T#1H); #last := #State; END_IF;
+   #tmo(IN := TRUE, PT := T#1H);
+   #Z0Run := FALSE; #M1Run := FALSE; #M2Run := FALSE;
+
+   CASE #State OF
+      0:  // idle
+         #OpenCmd := FALSE; #CloseCmd := TRUE;
+         IF #Enable AND #EjectReq AND #Z0_OnDeck AND NOT #Z1_Entry AND NOT #Z1_End THEN #State := 10;
+         ELSIF #Enable AND (#Z1_Entry OR #Z1_End) THEN #State := 20; END_IF;
+      10: // deck MDR + zone 1 MDR drive the pack off the lift
+         #Z0Run := TRUE; #M1Run := TRUE;
+         IF NOT #Z0_OnDeck AND NOT #Z0_AtExit AND #Z1_Entry THEN #Ejected := TRUE; #State := 20;
+         ELSIF #tmo.ET > #tEject THEN #ErrCode := 1; #State := 900; END_IF;
+      20: // accumulate on zone 1 to the shutter end, then wait for a free port
+         #M1Run := NOT #Z1_End;
+         IF #Z1_End AND NOT #Seated AND NOT #Z2_Entry AND NOT #PortBusy THEN #State := 30;
+         ELSIF NOT #Z1_Entry AND NOT #Z1_End AND #tmo.ET > T#2S THEN #State := 0;   // removed by hand
+         END_IF;
+      30: // open the output shutter
+         #CloseCmd := FALSE; #OpenCmd := TRUE;
+         IF #ShutterOpen AND NOT #ShutterClosed THEN #State := 40;
+         ELSIF #tmo.ET > T#4S THEN #ErrCode := 2; #State := 900; END_IF;
+      40: // zone 1 + zone 2 carry the pack out to the stopper
+         #M1Run := TRUE; #M2Run := NOT #Seated;
+         IF #Seated AND NOT #Z1_End AND NOT #Z1_Entry THEN #State := 50;
+         ELSIF #tmo.ET > #tTransfer THEN #ErrCode := 3; #State := 900; END_IF;
+      50: // close behind it
+         #OpenCmd := FALSE; #CloseCmd := #TunnelClear;
+         IF #ShutterClosed AND #ShutterSafe THEN #Delivered := TRUE; #State := 0;
+         ELSIF #tmo.ET > T#6S THEN #ErrCode := 4; #State := 900; END_IF;
+      900:
+         #OpenCmd := FALSE; #CloseCmd := #TunnelClear;
+         IF #Reset THEN #ErrCode := 0; #State := 0; END_IF;
+   END_CASE;
+   #Z1Free := #State = 0 AND NOT #Z1_Entry AND NOT #Z1_End;
+   #Error := #State = 900;
+END_FUNCTION_BLOCK
+
+// =====================================================================================================
+// Rev C  FB_Drawer : refill drawer (PE or ALU). Operator presses REFILL -> green andon when the robot is
+//        not using that drawer -> AZM40 unlocks -> refill -> close -> locked -> robot may pick again.
+// =====================================================================================================
+FUNCTION_BLOCK "FB_Drawer"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Request    : Bool;      // REFILL button on the drawer (or HMI)
+      RobotUsing : Bool;      // robot is picking from / reaching into this drawer
+      Closed     : Bool;      // AZM40 closed + locked
+      InPlace    : Bool;      // slide fully home
+      Present    : Bool;
+      Low        : Bool;
+      Empty      : Bool;
+      Blink      : Bool;
+   END_VAR
+   VAR_OUTPUT
+      Unlock     : Bool;
+      LedRefill  : Bool;
+      LedOpen    : Bool;
+      Available  : Bool;      // robot may pick (closed, locked, bags present)
+      Open       : Bool;
+      Warn       : Bool;      // low
+      Alarm      : Bool;      // empty
+   END_VAR
+   VAR
+      pending   : Bool;
+      refilling : Bool;
+      rt        : R_TRIG;
+   END_VAR
+BEGIN
+   #rt(CLK := #Request);
+   IF #rt.Q THEN #pending := TRUE; END_IF;
+   #Open := NOT #Closed OR NOT #InPlace;
+   #Unlock := #pending AND NOT #RobotUsing;
+   IF #pending AND #Open THEN #refilling := TRUE; #pending := FALSE; END_IF;
+   IF #refilling AND NOT #Open THEN #refilling := FALSE; END_IF;
+   #Available := NOT #Open AND #Present AND NOT #Empty AND NOT #pending AND NOT #refilling;
+   #Warn := #Low AND NOT #Empty;
+   #Alarm := #Empty OR (#Open AND NOT #refilling);           // opened without request = forced
+   #LedOpen := #Unlock OR #refilling;
+   #LedRefill := (#Empty OR #Low) AND (#Blink OR #Empty) AND NOT #Open;
+END_FUNCTION_BLOCK

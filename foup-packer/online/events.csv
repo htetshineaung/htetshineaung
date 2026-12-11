@@ -1,0 +1,22 @@
+CEID,Name,Source (PLC step / FB),Report data (DVIDs)
+1001,InPort_CarrierArrived,step 20 -> 25: carrier seated on input LP (3 placement pins + presence),2001
+1002,InPort_CarrierIDRead,step 25: RFID read OK,2001
+1003,InPort_WaitingForHost,step 27: waiting for PROCEED_WITH_CARRIER / CANCEL_CARRIER (remote only),2001
+1004,InPort_CarrierRemoved,step 45 robot picked carrier / or cancelled carrier unloaded,2001
+1010,PackStarted,step 27 -> 30: host proceeded,2001 2002
+1011,OuterBag_ALU_Opened,step 32,2001
+1012,InnerBag_PE_Opened,step 36,2001
+1013,CarrierInInnerBag,step 45: carrier in PE bag (back plate turned to label side),2001
+1020,InnerBag_PE_Folded,step 59,2001
+1030,OuterBag_ALU_Sealed,step 75,2001 2003 2004
+1040,LabelApplied_BackPlate,step 82,2001 2002 2005
+1041,LabelVerified_OK,step 84,2001 2005
+1042,LabelVerified_NG,step 84,2001 2005
+1050,PackAtOutPort,step 92: sealed pack seated on output LP,2001 2006
+1051,OutPort_PackRemoved,output LP E84 unload complete,2001
+1060,E84_TransferStarted_InPort,FB_E84Port (input) state 40 / output state 40 uses 1062,
+1061,E84_LoadComplete_InPort,FB_E84Port LoadDone,
+1062,E84_TransferStarted_OutPort,FB_E84Port (output) state 40,
+1063,E84_UnloadComplete,FB_E84Port UnloadDone (either port),
+1070,ProcessStateChanged,DB_HMI.Mode changed,3001
+1080,CycleAborted,host ABORT,2001

@@ -1,0 +1,237 @@
+address,tag,description,module,terminal,wire_no,device_tag,device_part,signal
+%I0.0,IN_Present,Input LP: carrier present,CPU 1215C onboard DI,-X2:1,WI0_0,-B101,Omron E3Z-LS81 (BGS),DI PNP
+%I0.1,IN_Placed1,Input LP: placement pin 1,CPU 1215C onboard DI,-X2:2,WI0_1,-B102,Omron EE-SX672P slot sensor,DI PNP
+%I0.2,IN_Placed2,Input LP: placement pin 2,CPU 1215C onboard DI,-X2:3,WI0_2,-B103,Omron EE-SX672P slot sensor,DI PNP
+%I0.3,IN_Placed3,Input LP: placement pin 3,CPU 1215C onboard DI,-X2:4,WI0_3,-B104,Omron EE-SX672P slot sensor,DI PNP
+%I0.4,DRW_PE_InPlace,PE drawer fully home (slide end),CPU 1215C onboard DI,-X2:5,WI0_4,-B201,Omron E2E-X5E1,DI PNP
+%I0.5,MAG_PE_Low,"PE stack low (<5 bags, follower)",CPU 1215C onboard DI,-X2:6,WI0_5,-B202,Omron E2E-X5E1,DI PNP
+%I0.6,HEAD_ALU_Detect,Bag head: ALU bag mouth detected,CPU 1215C onboard DI,-X2:7,WI0_6,-B301,Keyence FS-N41P + FU-35FA,DI PNP
+%I0.7,WELL_CarrierIn,Bag well: carrier on lift platform,CPU 1215C onboard DI,-X2:8,WI0_7,-B302,Omron E3Z-LS81,DI PNP
+%I1.0,Z0_PackOnDeck,Roller-top lift: pack on deck,CPU 1215C onboard DI,-X2:9,WI1_0,-B501,Omron E3Z-LS81,DI PNP
+%I1.1,Z0_PackAtExit,Roller-top lift: pack at -Y exit edge,CPU 1215C onboard DI,-X2:10,WI1_1,-B502,Omron E3Z-R61 retro,DI PNP
+%I1.2,OUT_Z2_Mid,Output port zone 2: pack mid-zone (approach slow-down),CPU 1215C onboard DI,-X2:11,WI1_2,-B601,Omron E3Z-R61 retro,DI PNP
+%I1.3,OUT_Seated,Output LP: pack seated at front stopper,CPU 1215C onboard DI,-X2:12,WI1_3,-B602,Omron E3Z-R61 retro,DI PNP
+%I1.4,SEAL_JawOpen,Sealer jaws open,CPU 1215C onboard DI,-X2:13,WI1_4,-B401,SMC D-M9PL,DI PNP
+%I1.5,SEAL_JawClosed,Sealer jaws closed,CPU 1215C onboard DI,-X2:14,WI1_5,-B402,SMC D-M9PL,DI PNP
+%I2.0,NOZ_Retracted,Vac/N2 nozzle retracted,SM1221 DI16 (slot 2),-X2:15,WI2_0,-B403,SMC D-M9PL,DI PNP
+%I2.1,NOZ_Extended,Vac/N2 nozzle in ALU bag,SM1221 DI16 (slot 2),-X2:16,WI2_1,-B404,SMC D-M9PL,DI PNP
+%I2.2,ALUO_A_Retracted,ALU opener A retracted,SM1221 DI16 (slot 2),-X2:17,WI2_2,-B303,SMC D-M9PL (MXQ16),DI PNP
+%I2.3,ALUO_A_Extended,ALU opener A extended,SM1221 DI16 (slot 2),-X2:18,WI2_3,-B304,SMC D-M9PL (MXQ16),DI PNP
+%I2.4,ALUO_B_Retracted,ALU opener B retracted,SM1221 DI16 (slot 2),-X2:19,WI2_4,-B305,SMC D-M9PL (MXQ16),DI PNP
+%I2.5,ALUO_B_Extended,ALU opener B extended,SM1221 DI16 (slot 2),-X2:20,WI2_5,-B306,SMC D-M9PL (MXQ16),DI PNP
+%I2.6,CLAMP_Open,ALU gather clamp open,SM1221 DI16 (slot 2),-X2:21,WI2_6,-B307,SMC D-M9PL,DI PNP
+%I2.7,CLAMP_Closed,ALU gather clamp closed,SM1221 DI16 (slot 2),-X2:22,WI2_7,-B308,SMC D-M9PL,DI PNP
+%I3.0,ALU_CupVacOK,ALU opener cups vacuum OK,SM1221 DI16 (slot 2),-X2:23,WI3_0,-B309,SMC ZSE20B-N (OUT1),DI PNP
+%I3.1,ROPEX_AlarmNC,ROPEX sealer controller OK (NC alarm),SM1221 DI16 (slot 2),-X2:24,WI3_1,-A41,ROPEX RES-5010 ALARM out,DI
+%I3.2,ROPEX_Ready,ROPEX ready / calibrated,SM1221 DI16 (slot 2),-X2:25,WI3_2,-A41,ROPEX RES-5010,DI
+%I3.3,LBL_Ready,Label applicator ready,SM1221 DI16 (slot 2),-X2:26,WI3_3,-A61,Zebra ZE511 + applicator I/F,DI
+%I3.4,LBL_Done,Label applied (tamp home),SM1221 DI16 (slot 2),-X2:27,WI3_4,-A61,applicator,DI
+%I3.5,LBL_Error,Label printer/applicator error,SM1221 DI16 (slot 2),-X2:28,WI3_5,-A61,applicator,DI
+%I3.6,CDA_PressOK,CDA pressure >= 0.45 MPa,SM1221 DI16 (slot 2),-X2:29,WI3_6,-B901,SMC ISE20B-P,DI PNP
+%I3.7,N2_PressOK,N2 pressure >= 0.15 MPa,SM1221 DI16 (slot 2),-X2:30,WI3_7,-B902,SMC ISE20B-P,DI PNP
+%I4.0,SAF_OK,Safety controller: all safety OK (status),SM1221 DI16 (slot 3),-X2:31,WI4_0,-K10,Pilz PNOZmulti 2 status,DI
+%I4.1,SAF_DoorsLocked,Service doors closed & locked,SM1221 DI16 (slot 3),-X2:32,WI4_1,-K10,PNOZmulti status,DI
+%I4.2,SAF_InShutterSafe,Input port shutter closed & locked (safe),SM1221 DI16 (slot 3),-X2:33,WI4_2,-K10,PNOZmulti status (BNS260 -B13),DI
+%I4.3,PB_Start,"Push button START (green, lit)",SM1221 DI16 (slot 3),-X2:34,WI4_3,-S11,Schneider XB5AW33B5,DI
+%I4.4,PB_Stop,Push button STOP (NC),SM1221 DI16 (slot 3),-X2:35,WI4_4,-S12,Schneider XB5AA42,DI
+%I4.5,PB_Reset,"Push button RESET (blue, lit)",SM1221 DI16 (slot 3),-X2:36,WI4_5,-S13,Schneider XB5AW36B5,DI
+%I4.6,SW_Auto,Mode selector AUTO,SM1221 DI16 (slot 3),-X2:37,WI4_6,-S14,Schneider XB5AG03 key 3-pos,DI
+%I4.7,SW_Manual,Mode selector MANUAL,SM1221 DI16 (slot 3),-X2:38,WI4_7,-S14,Schneider XB5AG03 key 3-pos,DI
+%I5.0,OUT_M1_Err,Output MDR zone 1 (inside) error,SM1221 DI16 (slot 3),-X2:39,WI5_0,-A51,Interroll DriveControl 20,DI
+%I5.1,OUT_M2_Err,Output MDR zone 2 (port) error,SM1221 DI16 (slot 3),-X2:40,WI5_1,-A52,Interroll DriveControl 20,DI
+%I5.2,FFU1_Alarm,FFU 1 alarm (NC),SM1221 DI16 (slot 3),-X2:41,WI5_2,-M71,FFU EC fan alarm relay,DI
+%I5.3,FFU2_Alarm,FFU 2 alarm (NC),SM1221 DI16 (slot 3),-X2:42,WI5_3,-M72,FFU EC fan alarm relay,DI
+%I5.4,CAB_TempOK,Cabinet thermostat OK,SM1221 DI16 (slot 3),-X2:43,WI5_4,-B81,Rittal SK 3110 thermostat,DI
+%I5.5,PSU_DCOK,24V PSUs DC-OK + CBM no trip,SM1221 DI16 (slot 3),-X2:44,WI5_5,-T1/-F20,MEAN WELL DR-UPS / Phoenix CBM,DI
+%I5.6,SAF_OutShutterSafe,Output port shutter closed & locked (safe),SM1221 DI16 (slot 3),-X2:45,WI5_6,-K10,PNOZmulti status (BNS260 -B14),DI
+%I5.7,KEY_AMHS_Auto,Port access key: AMHS (E84) auto / manual,SM1221 DI16 (slot 3),-X2:46,WI5_7,-S15,Schneider XB5AG21 key,DI
+%I6.0,DRW_ALU_InPlace,ALU drawer fully home (slide end),SM1221 DI16 (slot 6),-X2:47,WI6_0,-B203,Omron E2E-X5E1,DI PNP
+%I6.1,MAG_ALU_Low,"ALU stack low (<5 bags, follower)",SM1221 DI16 (slot 6),-X2:48,WI6_1,-B204,Omron E2E-X5E1,DI PNP
+%I6.2,HEAD_PE_Detect,Bag head: PE bag mouth detected,SM1221 DI16 (slot 6),-X2:49,WI6_2,-B310,Keyence FS-N41P + FU-35FA,DI PNP
+%I6.3,PE_CupVacOK,PE opener cups vacuum OK,SM1221 DI16 (slot 6),-X2:50,WI6_3,-B311,SMC ZSE20B-N,DI PNP
+%I6.4,PEO_Retracted,PE openers retracted,SM1221 DI16 (slot 6),-X2:51,WI6_4,-B312,SMC D-M9PL (MXQ8),DI PNP
+%I6.5,PEO_Extended,PE openers extended (mouth open),SM1221 DI16 (slot 6),-X2:52,WI6_5,-B313,SMC D-M9PL (MXQ8),DI PNP
+%I6.6,TUCK_Home,PE short-side tuckers home,SM1221 DI16 (slot 6),-X2:53,WI6_6,-B314,SMC D-M9PL,DI PNP
+%I6.7,TUCK_Work,PE short-side tuckers tucked,SM1221 DI16 (slot 6),-X2:54,WI6_7,-B315,SMC D-M9PL,DI PNP
+%I7.0,FOLD_Home,PE long-side fold paddles home,SM1221 DI16 (slot 6),-X2:55,WI7_0,-B316,SMC D-M9PL (MSQB),DI PNP
+%I7.1,FOLD_Work,PE long-side fold paddles folded,SM1221 DI16 (slot 6),-X2:56,WI7_1,-B317,SMC D-M9PL (MSQB),DI PNP
+%I7.2,HD_Up,PE hold-down plate up,SM1221 DI16 (slot 6),-X2:57,WI7_2,-B318,SMC D-M9PL,DI PNP
+%I7.3,HD_Down,PE hold-down plate down (fold pressed),SM1221 DI16 (slot 6),-X2:58,WI7_3,-B319,SMC D-M9PL,DI PNP
+%I7.4,LBL_BackFace,Pack back-plate face at label position,SM1221 DI16 (slot 6),-X2:59,WI7_4,-B320,Keyence LR-ZB250CP,DI PNP
+%I7.5,OUT_StopperUp,Output LP stopper up,SM1221 DI16 (slot 6),-X2:60,WI7_5,-B603,SMC D-M9PL,DI PNP
+%I7.6,OUT_StopperDown,Output LP stopper down,SM1221 DI16 (slot 6),-X2:61,WI7_6,-B604,SMC D-M9PL,DI PNP
+%I7.7,SPARE_I77,spare,SM1221 DI16 (slot 6),-X2:62,WI7_7,,,DI
+%I8.0,IN_E84_VALID,Input LP E84 VALID,SM1221 DI16 E84 (slot 7),-X6:1,WI8_0,-A84,Hokuyo DMS (input LP),DI E84
+%I8.1,IN_E84_CS_0,Input LP E84 CS_0,SM1221 DI16 E84 (slot 7),-X6:2,WI8_1,-A84,Hokuyo DMS,DI E84
+%I8.2,IN_E84_CS_1,Input LP E84 CS_1,SM1221 DI16 E84 (slot 7),-X6:3,WI8_2,-A84,Hokuyo DMS,DI E84
+%I8.3,IN_E84_TR_REQ,Input LP E84 TR_REQ,SM1221 DI16 E84 (slot 7),-X6:4,WI8_3,-A84,Hokuyo DMS,DI E84
+%I8.4,IN_E84_BUSY,Input LP E84 BUSY,SM1221 DI16 E84 (slot 7),-X6:5,WI8_4,-A84,Hokuyo DMS,DI E84
+%I8.5,IN_E84_COMPT,Input LP E84 COMPT,SM1221 DI16 E84 (slot 7),-X6:6,WI8_5,-A84,Hokuyo DMS,DI E84
+%I8.6,IN_E84_CONT,Input LP E84 CONT,SM1221 DI16 E84 (slot 7),-X6:7,WI8_6,-A84,Hokuyo DMS,DI E84
+%I8.7,IN_E84_Link,Input LP PIO link OK (GO signal),SM1221 DI16 E84 (slot 7),-X6:8,WI8_7,-A84,Hokuyo DMS GO,DI E84
+%I9.0,OUT_E84_VALID,Output LP E84 VALID,SM1221 DI16 E84 (slot 7),-X6:9,WI9_0,-A85,Hokuyo DMS (output LP),DI E84
+%I9.1,OUT_E84_CS_0,Output LP E84 CS_0,SM1221 DI16 E84 (slot 7),-X6:10,WI9_1,-A85,Hokuyo DMS,DI E84
+%I9.2,OUT_E84_CS_1,Output LP E84 CS_1,SM1221 DI16 E84 (slot 7),-X6:11,WI9_2,-A85,Hokuyo DMS,DI E84
+%I9.3,OUT_E84_TR_REQ,Output LP E84 TR_REQ,SM1221 DI16 E84 (slot 7),-X6:12,WI9_3,-A85,Hokuyo DMS,DI E84
+%I9.4,OUT_E84_BUSY,Output LP E84 BUSY,SM1221 DI16 E84 (slot 7),-X6:13,WI9_4,-A85,Hokuyo DMS,DI E84
+%I9.5,OUT_E84_COMPT,Output LP E84 COMPT,SM1221 DI16 E84 (slot 7),-X6:14,WI9_5,-A85,Hokuyo DMS,DI E84
+%I9.6,OUT_E84_CONT,Output LP E84 CONT,SM1221 DI16 E84 (slot 7),-X6:15,WI9_6,-A85,Hokuyo DMS,DI E84
+%I9.7,OUT_E84_Link,Output LP PIO link OK (GO signal),SM1221 DI16 E84 (slot 7),-X6:16,WI9_7,-A85,Hokuyo DMS GO,DI E84
+%I10.0,IN_ShutterOpen,Input port shutter fully open,SM1221 DI16 (slot 9),-X2:63,WI10_0,-B701,SMC D-M9PL (MY1H25),DI PNP
+%I10.1,IN_ShutterClosed,Input port shutter closed,SM1221 DI16 (slot 9),-X2:64,WI10_1,-B702,SMC D-M9PL (MY1H25),DI PNP
+%I10.2,IN_TunnelClear,Input tunnel through-beam clear,SM1221 DI16 (slot 9),-X2:65,WI10_2,-B703,Omron E3Z-T61 pair,DI PNP
+%I10.3,IN_StageOut,Input stage at OUTER (port) position,SM1221 DI16 (slot 9),-X2:66,WI10_3,-B704,SMC LEFS40 auto switch,DI PNP
+%I10.4,IN_StageIn,Input stage at INNER (pick) position,SM1221 DI16 (slot 9),-X2:67,WI10_4,-B705,SMC LEFS40 auto switch,DI PNP
+%I10.5,OUT_ShutterOpen,Output port shutter fully open,SM1221 DI16 (slot 9),-X2:68,WI10_5,-B711,SMC D-M9PL (MY1H25),DI PNP
+%I10.6,OUT_ShutterClosed,Output port shutter closed,SM1221 DI16 (slot 9),-X2:69,WI10_6,-B712,SMC D-M9PL (MY1H25),DI PNP
+%I10.7,OUT_TunnelClear,Output tunnel through-beam clear,SM1221 DI16 (slot 9),-X2:70,WI10_7,-B713,Omron E3Z-T61 pair,DI PNP
+%I11.0,OUT_Z1_Entry,Output zone 1 entry (pack on zone 1),SM1221 DI16 (slot 9),-X2:71,WI11_0,-B605,Omron E3Z-R61,DI PNP
+%I11.1,OUT_Z1_End,Output zone 1 end (pack at shutter),SM1221 DI16 (slot 9),-X2:72,WI11_1,-B606,Omron E3Z-R61,DI PNP
+%I11.2,OUT_Z2_Entry,Output zone 2 entry (pack leaving tunnel),SM1221 DI16 (slot 9),-X2:73,WI11_2,-B607,Omron E3Z-R61,DI PNP
+%I11.3,IN_ClampHook,Input stage carrier clamp locked,SM1221 DI16 (slot 9),-X2:74,WI11_3,-B706,SMC D-M9PL,DI PNP
+%I11.4,IN_PortEStop,Input port E-stop not pressed (status),SM1221 DI16 (slot 9),-X2:75,WI11_4,-K10,PNOZmulti status,DI
+%I11.5,OUT_PortEStop,Output port E-stop not pressed (status),SM1221 DI16 (slot 9),-X2:76,WI11_5,-K10,PNOZmulti status,DI
+%I11.6,SPARE_I116,spare,SM1221 DI16 (slot 9),-X2:77,WI11_6,,,DI
+%I11.7,SPARE_I117,spare,SM1221 DI16 (slot 9),-X2:78,WI11_7,,,DI
+%I20.0,DRW_PE_Closed,PE refill drawer closed & locked,ET 200SP (-A40) DI16/DQ16 remote,-X2:79,WI20_0,-B801,Schmersal AZM40 (status),DI PNP
+%I20.1,DRW_ALU_Closed,ALU refill drawer closed & locked,ET 200SP (-A40) DI16/DQ16 remote,-X2:80,WI20_1,-B802,Schmersal AZM40 (status),DI PNP
+%I20.2,DRW_PE_Request,PE drawer refill request button,ET 200SP (-A40) DI16/DQ16 remote,-X2:81,WI20_2,-S801,Schneider XB5AW (lit),DI
+%I20.3,DRW_ALU_Request,ALU drawer refill request button,ET 200SP (-A40) DI16/DQ16 remote,-X2:82,WI20_3,-S802,Schneider XB5AW (lit),DI
+%I20.4,MAG_PE_Empty,PE stack empty (follower at face),ET 200SP (-A40) DI16/DQ16 remote,-X2:83,WI20_4,-B803,Omron E2E-X5E1,DI PNP
+%I20.5,MAG_ALU_Empty,ALU stack empty (follower at face),ET 200SP (-A40) DI16/DQ16 remote,-X2:84,WI20_5,-B804,Omron E2E-X5E1,DI PNP
+%I20.6,EOAT_BagPresent,Octopus gripper: bag on cups,ET 200SP (-A40) DI16/DQ16 remote,-X2:85,WI20_6,-B805,Keyence FS-N41P + FU-35FA,DI PNP
+%I20.7,EOAT_DoubleBag,Octopus gripper: two bags picked,ET 200SP (-A40) DI16/DQ16 remote,-X2:86,WI20_7,-B806,ultrasonic double-sheet (P+F UDC),DI PNP
+%I21.0,EOAT_CarrierPresent,EOAT hooks: FOUP flange present,ET 200SP (-A40) DI16/DQ16 remote,-X2:87,WI21_0,-B807,Omron E2E-X3D1,DI PNP
+%I21.1,Z0_MDR_Err,Roller-top lift MDR error,ET 200SP (-A40) DI16/DQ16 remote,-X2:88,WI21_1,-A53,Interroll DriveControl 20,DI
+%I21.2,SEAL_PressOK,Sealer jaw pressure OK,ET 200SP (-A40) DI16/DQ16 remote,-X2:89,WI21_2,-B407,SMC ISE20,DI PNP
+%I21.3,N2_FlowOK,N2 flow in range (switch out),ET 200SP (-A40) DI16/DQ16 remote,-X2:90,WI21_3,-B406,SMC PFMB7201 OUT1,DI PNP
+%I21.4,MAG_PE_Present,PE bags present at face (fibre),ET 200SP (-A40) DI16/DQ16 remote,-X2:91,WI21_4,-B201,Keyence FU-77 + FS-N41P,DI PNP
+%I21.5,MAG_ALU_Present,ALU bags present at face (fibre),ET 200SP (-A40) DI16/DQ16 remote,-X2:92,WI21_5,-B203,Keyence FU-77 + FS-N41P,DI PNP
+%I21.6,LIFT_DeckClear,Lift deck path clear above well,ET 200SP (-A40) DI16/DQ16 remote,-X2:93,WI21_6,-B808,Omron E3Z-T61,DI PNP
+%I21.7,SPARE_I217,spare,ET 200SP (-A40) DI16/DQ16 remote,-X2:94,WI21_7,,,DI
+%Q20.0,DRW_PE_Unlock,PE drawer solenoid unlock,ET 200SP (-A40) DI16/DQ16 remote,-X3:1,WQ20_0,-B801,AZM40 lock input,DQ
+%Q20.1,DRW_ALU_Unlock,ALU drawer solenoid unlock,ET 200SP (-A40) DI16/DQ16 remote,-X3:2,WQ20_1,-B802,AZM40 lock input,DQ
+%Q20.2,DRW_PE_LED_Refill,PE drawer andon: REFILL (amber),ET 200SP (-A40) DI16/DQ16 remote,-X3:3,WQ20_2,-P801,Patlite LED bar,DQ
+%Q20.3,DRW_ALU_LED_Refill,ALU drawer andon: REFILL (amber),ET 200SP (-A40) DI16/DQ16 remote,-X3:4,WQ20_3,-P802,Patlite LED bar,DQ
+%Q20.4,DRW_PE_LED_Open,PE drawer andon: OK TO OPEN (green),ET 200SP (-A40) DI16/DQ16 remote,-X3:5,WQ20_4,-P801,Patlite LED bar,DQ
+%Q20.5,DRW_ALU_LED_Open,ALU drawer andon: OK TO OPEN (green),ET 200SP (-A40) DI16/DQ16 remote,-X3:6,WQ20_5,-P802,Patlite LED bar,DQ
+%Q20.6,Z0_Run,Roller-top lift MDR run,ET 200SP (-A40) DI16/DQ16 remote,-X3:7,WQ20_6,-A53,DriveControl 20 START,DQ
+%Q20.7,Z0_Dir,Roller-top lift MDR direction,ET 200SP (-A40) DI16/DQ16 remote,-X3:8,WQ20_7,-A53,DriveControl 20 DIR,DQ
+%Q0.0,TWR_Red,Signal tower red,CPU 1215C onboard DQ,-X3:9,WQ0_0,-P1,Patlite LR6-302WJBW,DQ
+%Q0.1,TWR_Amber,Signal tower amber,CPU 1215C onboard DQ,-X3:10,WQ0_1,-P1,Patlite LR6,DQ
+%Q0.2,TWR_Green,Signal tower green,CPU 1215C onboard DQ,-X3:11,WQ0_2,-P1,Patlite LR6,DQ
+%Q0.3,TWR_Buzzer,Signal tower buzzer,CPU 1215C onboard DQ,-X3:12,WQ0_3,-P1,Patlite LR6,DQ
+%Q0.4,LMP_Start,START button lamp,CPU 1215C onboard DQ,-X3:13,WQ0_4,-S11,,DQ
+%Q0.5,LMP_Reset,RESET button lamp,CPU 1215C onboard DQ,-X3:14,WQ0_5,-S13,,DQ
+%Q0.6,ROPEX_Start,ROPEX START (heat impulse),CPU 1215C onboard DQ,-X3:15,WQ0_6,-A41,RES-5010 ST,DQ
+%Q0.7,ROPEX_Reset,ROPEX RESET,CPU 1215C onboard DQ,-X3:16,WQ0_7,-A41,RES-5010 RS,DQ
+%Q1.0,DOOR_LockReq,Request guard locking (AZM201),CPU 1215C onboard DQ,-X3:17,WQ1_0,-K10,PNOZmulti input (lock request),DQ
+%Q1.1,ION_On,Ionizer ON,CPU 1215C onboard DQ,-X3:18,WQ1_1,-A73,SMC IZS42,DQ
+%Q2.0,OUT_M1_Run,Output MDR zone 1 (inside) run,SM1222 DQ16 (slot 4),-X3:19,WQ2_0,-A51,DriveControl 20 START,DQ
+%Q2.1,OUT_M1_Dir,Output MDR zone 1 direction,SM1222 DQ16 (slot 4),-X3:20,WQ2_1,-A51,DriveControl 20 DIR,DQ
+%Q2.2,OUT_M2_Run,Output MDR zone 2 (port) run,SM1222 DQ16 (slot 4),-X3:21,WQ2_2,-A52,DriveControl 20 START,DQ
+%Q2.3,OUT_M2_Dir,Output MDR zone 2 direction,SM1222 DQ16 (slot 4),-X3:22,WQ2_3,-A52,DriveControl 20 DIR,DQ
+%Q2.4,LBL_Start,Label print & apply start,SM1222 DQ16 (slot 4),-X3:23,WQ2_4,-A61,applicator START,DQ
+%Q2.5,LBL_Reset,Label applicator reset,SM1222 DQ16 (slot 4),-X3:24,WQ2_5,-A61,applicator RESET,DQ
+%Q2.6,IN_LED_Load,Input LP LED: READY TO LOAD,SM1222 DQ16 (slot 4),-X3:25,WQ2_6,-P21,Patlite LED,DQ
+%Q2.7,IN_LED_Busy,Input LP LED: BUSY / DO NOT TOUCH,SM1222 DQ16 (slot 4),-X3:26,WQ2_7,-P22,Patlite LED,DQ
+%Q3.0,FFU_Enable,FFU enable (via relay -K71),SM1222 DQ16 (slot 4),-X3:27,WQ3_0,-K71,Finder 38.51 relay,DQ
+%Q3.1,CAB_Light,Cell LED light,SM1222 DQ16 (slot 4),-X3:28,WQ3_1,-E1,24V LED bar,DQ
+%Q3.2,OUT_LED_Unload,Output LP LED: READY TO UNLOAD,SM1222 DQ16 (slot 4),-X3:29,WQ3_2,-P23,Patlite LED,DQ
+%Q3.3,OUT_LED_Busy,Output LP LED: BUSY,SM1222 DQ16 (slot 4),-X3:30,WQ3_3,-P24,Patlite LED,DQ
+%Q3.4,IN_LED_Auto,Input LP LED: AMHS (E84) mode,SM1222 DQ16 (slot 4),-X3:31,WQ3_4,-P25,Patlite LED,DQ
+%Q3.5,OUT_LED_Auto,Output LP LED: AMHS (E84) mode,SM1222 DQ16 (slot 4),-X3:32,WQ3_5,-P26,Patlite LED,DQ
+%Q3.6,SPARE_Q36,spare,SM1222 DQ16 (slot 4),-X3:33,WQ3_6,,,DQ
+%Q3.7,SPARE_Q37,spare,SM1222 DQ16 (slot 4),-X3:34,WQ3_7,,,DQ
+%Q4.0,IN_E84_L_REQ,Input LP E84 L_REQ,SM1222 DQ16 E84 (slot 8),-X6:17,WQ4_0,-A84,Hokuyo DMS,DQ E84
+%Q4.1,IN_E84_U_REQ,Input LP E84 U_REQ,SM1222 DQ16 E84 (slot 8),-X6:18,WQ4_1,-A84,Hokuyo DMS,DQ E84
+%Q4.2,IN_E84_READY,Input LP E84 READY,SM1222 DQ16 E84 (slot 8),-X6:19,WQ4_2,-A84,Hokuyo DMS,DQ E84
+%Q4.3,IN_E84_HO_AVBL,Input LP E84 HO_AVBL,SM1222 DQ16 E84 (slot 8),-X6:20,WQ4_3,-A84,Hokuyo DMS,DQ E84
+%Q4.4,IN_E84_ES,Input LP E84 ES (ON = no emergency),SM1222 DQ16 E84 (slot 8),-X6:21,WQ4_4,-A84,Hokuyo DMS (via -K10 safe out),DQ E84
+%Q4.5,OUT_E84_L_REQ,Output LP E84 L_REQ,SM1222 DQ16 E84 (slot 8),-X6:22,WQ4_5,-A85,Hokuyo DMS,DQ E84
+%Q4.6,OUT_E84_U_REQ,Output LP E84 U_REQ,SM1222 DQ16 E84 (slot 8),-X6:23,WQ4_6,-A85,Hokuyo DMS,DQ E84
+%Q4.7,OUT_E84_READY,Output LP E84 READY,SM1222 DQ16 E84 (slot 8),-X6:24,WQ4_7,-A85,Hokuyo DMS,DQ E84
+%Q5.0,OUT_E84_HO_AVBL,Output LP E84 HO_AVBL,SM1222 DQ16 E84 (slot 8),-X6:25,WQ5_0,-A85,Hokuyo DMS,DQ E84
+%Q5.1,OUT_E84_ES,Output LP E84 ES (ON = no emergency),SM1222 DQ16 E84 (slot 8),-X6:26,WQ5_1,-A85,Hokuyo DMS (via -K10 safe out),DQ E84
+%Q5.2,SPARE_Q52,spare,SM1222 DQ16 E84 (slot 8),-X3:35,WQ5_2,,,DQ
+%Q5.3,SPARE_Q53,spare,SM1222 DQ16 E84 (slot 8),-X3:36,WQ5_3,,,DQ
+%Q5.4,SPARE_Q54,spare,SM1222 DQ16 E84 (slot 8),-X3:37,WQ5_4,,,DQ
+%Q5.5,SPARE_Q55,spare,SM1222 DQ16 E84 (slot 8),-X3:38,WQ5_5,,,DQ
+%Q5.6,SPARE_Q56,spare,SM1222 DQ16 E84 (slot 8),-X3:39,WQ5_6,,,DQ
+%Q5.7,SPARE_Q57,spare,SM1222 DQ16 E84 (slot 8),-X3:40,WQ5_7,,,DQ
+%IW96,AI_NozzleVac,ALU bag pressure -101..0 kPa (1-5 V),SM1231 AI4 (slot 5),-X4:1,WIW96,-B405,SMC PSE543A-R06 + PSE200,AI 0-10V
+%IW98,AI_N2Flow,N2 flow 0-50 L/min (1-5 V),SM1231 AI4 (slot 5),-X4:2,WIW98,-B406,SMC PFMB7501,AI 0-10V
+%IW100,AI_SealTemp,ROPEX actual temperature 0-10 V,SM1231 AI4 (slot 5),-X4:3,WIW100,-A41,RES-5010 analog out,AI 0-10V
+%IW102,AI_CDAPress,CDA pressure 0-1 MPa (1-5 V),SM1231 AI4 (slot 5),-X4:4,WIW102,-B901,SMC ISE20B-P analog,AI 0-10V
+%Q100.0,Y_ALUO_A_Ext,ALU opener A extend,SMC EX260-SPN1 valve island,SY3000 stn 1 sol A,manifold,-Y301,SMC SY3220 (double),PN valve
+%Q100.1,Y_ALUO_A_Ret,ALU opener A retract,SMC EX260-SPN1 valve island,SY3000 stn 1 sol B,manifold,-Y301,SMC SY3220,PN valve
+%Q100.2,Y_ALUO_B_Ext,ALU opener B extend,SMC EX260-SPN1 valve island,SY3000 stn 2 sol A,manifold,-Y302,SMC SY3220,PN valve
+%Q100.3,Y_ALUO_B_Ret,ALU opener B retract,SMC EX260-SPN1 valve island,SY3000 stn 2 sol B,manifold,-Y302,SMC SY3220,PN valve
+%Q100.4,Y_ALUCupVac,ALU opener cups vacuum (ZK2),SMC EX260-SPN1 valve island,SY3000 stn 3 sol A,manifold,-Y303,SMC SY3120,PN valve
+%Q100.5,Y_ALUCupBlow,ALU opener cups blow-off,SMC EX260-SPN1 valve island,SY3000 stn 3 sol B,manifold,-Y303,SMC SY3120,PN valve
+%Q100.6,Y_Clamp_Close,ALU gather clamp close,SMC EX260-SPN1 valve island,SY3000 stn 4 sol A,manifold,-Y305,SMC SY3220,PN valve
+%Q100.7,Y_Clamp_Open,ALU gather clamp open,SMC EX260-SPN1 valve island,SY3000 stn 4 sol B,manifold,-Y305,SMC SY3220,PN valve
+%Q101.0,Y_Noz_Ext,Nozzle extend,SMC EX260-SPN1 valve island,SY3000 stn 5 sol A,manifold,-Y401,SMC SY3220,PN valve
+%Q101.1,Y_Noz_Ret,Nozzle retract,SMC EX260-SPN1 valve island,SY3000 stn 5 sol B,manifold,-Y401,SMC SY3220,PN valve
+%Q101.2,Y_NozVac,Snorkel vacuum (Piab P6010 multistage ejector),SMC EX260-SPN1 valve island,SY3000 stn 6 sol A,manifold,-Y402,SMC SY3120,PN valve
+%Q101.3,Y_NozN2,Nozzle N2 purge,SMC EX260-SPN1 valve island,SY3000 stn 6 sol B,manifold,-Y403,SMC VX2 clean 2-port (via relay),PN valve
+%Q101.4,Y_Jaw_Close,Sealer jaws close,SMC EX260-SPN1 valve island,SY3000 stn 7 sol A,manifold,-Y404,SMC SY3220,PN valve
+%Q101.5,Y_Jaw_Open,Sealer jaws open,SMC EX260-SPN1 valve island,SY3000 stn 7 sol B,manifold,-Y404,SMC SY3220,PN valve
+%Q101.6,Y_SealCool,Sealer jaw cooling air,SMC EX260-SPN1 valve island,SY3000 stn 8 sol A,manifold,-Y501,SMC SY3120,PN valve
+%Q101.7,Y_NozBlow,Snorkel filter blow-off (clean pulse),SMC EX260-SPN1 valve island,SY3000 stn 8 sol B,manifold,-Y502,SMC SY3120,PN valve
+%Q102.0,Y_PEO_Ext,PE openers extend (open mouth),SMC EX260-SPN1 valve island,SY3000 stn 9 sol A,manifold,-Y306,SMC SY3220,PN valve
+%Q102.1,Y_PEO_Ret,PE openers retract,SMC EX260-SPN1 valve island,SY3000 stn 9 sol B,manifold,-Y306,SMC SY3220,PN valve
+%Q102.2,Y_PECupVac,PE opener cups vacuum (ZK2),SMC EX260-SPN1 valve island,SY3000 stn 10 sol A,manifold,-Y307,SMC SY3120,PN valve
+%Q102.3,Y_PECupBlow,PE opener cups blow-off,SMC EX260-SPN1 valve island,SY3000 stn 10 sol B,manifold,-Y307,SMC SY3120,PN valve
+%Q102.4,Y_Tuck_Work,PE tuckers tuck,SMC EX260-SPN1 valve island,SY3000 stn 11 sol A,manifold,-Y308,SMC SY3220,PN valve
+%Q102.5,Y_Tuck_Home,PE tuckers home,SMC EX260-SPN1 valve island,SY3000 stn 11 sol B,manifold,-Y308,SMC SY3220,PN valve
+%Q102.6,Y_Fold_Work,PE fold paddles fold,SMC EX260-SPN1 valve island,SY3000 stn 12 sol A,manifold,-Y309,SMC SY3220,PN valve
+%Q102.7,Y_Fold_Home,PE fold paddles home,SMC EX260-SPN1 valve island,SY3000 stn 12 sol B,manifold,-Y309,SMC SY3220,PN valve
+%Q103.0,Y_HD_Down,PE hold-down plate down,SMC EX260-SPN1 valve island,SY3000 stn 13 sol A,manifold,-Y310,SMC SY3220,PN valve
+%Q103.1,Y_HD_Up,PE hold-down plate up,SMC EX260-SPN1 valve island,SY3000 stn 13 sol B,manifold,-Y310,SMC SY3220,PN valve
+%Q103.2,Y_OutStop_Up,Output LP stopper up,SMC EX260-SPN1 valve island,SY3000 stn 14 sol A,manifold,-Y601,SMC SY3220,PN valve
+%Q103.3,Y_OutStop_Down,Output LP stopper down,SMC EX260-SPN1 valve island,SY3000 stn 14 sol B,manifold,-Y601,SMC SY3220,PN valve
+%Q103.4,Y_InShutter_Open,Input port shutter open (up),SMC EX260-SPN1 valve island,SY3000 stn 15 sol A,manifold,-Y701,SMC SY3320 (MY1H25),PN valve
+%Q103.5,Y_InShutter_Close,Input port shutter close (down),SMC EX260-SPN1 valve island,SY3000 stn 15 sol B,manifold,-Y701,SMC SY3320 (MY1H25),PN valve
+%Q103.6,Y_OutShutter_Open,Output port shutter open (up),SMC EX260-SPN1 valve island,SY3000 stn 16 sol A,manifold,-Y702,SMC SY3320 (MY1H25),PN valve
+%Q103.7,Y_OutShutter_Close,Output port shutter close (down),SMC EX260-SPN1 valve island,SY3000 stn 16 sol B,manifold,-Y702,SMC SY3320 (MY1H25),PN valve
+%Q200.0,R_Enable,"PLC->Robot: enable / UOP *IMSTP,*HOLD,*SFSPD",FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q200.1,R_Start,PLC->Robot: cycle start (rising edge),FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q200.2,R_Reset,PLC->Robot: fault reset,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q200.3,R_Pause,PLC->Robot: hold,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q200.4,R_ShuttleLock,"PLC->Robot: shuttle moving / not at INNER, do NOT enter pick zone",FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%QB201,R_JobNo,"PLC->Robot: job (1 ALU bag, 2 PE bag, 3 home, 5 carrier into PE)",FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.0,R_Ready,Robot->PLC: ready for job (CMDENBL),FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.1,R_Busy,Robot->PLC: job running,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.2,R_JobDone,Robot->PLC: job done (echo in IB201),FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.3,R_AtHome,Robot->PLC: at home position (DCS ref pos),FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.4,R_InLPZone,"Robot->PLC: TCP in input pick zone (inside, above shuttle)",FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.5,R_InWellZone,Robot->PLC: TCP in bag-head zone,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.6,R_GripClosed,Robot->PLC: gripper closed & carrier detected,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I200.7,R_Alarm,Robot->PLC: robot fault,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%IB201,R_JobEcho,Robot->PLC: finished job number,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I202.0,R_VacA_Req,Robot->PLC: octopus zone A suction ON,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I202.1,R_VacB_Req,Robot->PLC: octopus zone B suction ON,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%I202.2,R_Blow_Req,Robot->PLC: octopus blow-off (release bag),FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q202.0,R_VacA_OK,PLC->Robot: zone A vacuum >= threshold,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q202.1,R_VacB_OK,PLC->Robot: zone B vacuum >= threshold,FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q202.2,R_BagOK,"PLC->Robot: one bag on cups (present, not double)",FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%Q202.3,R_DrawerOK,PLC->Robot: both drawers closed+locked (aisle may be entered),FANUC R-30iB Mini Plus PROFINET,PN,,-A20,FANUC PROFINET option,PN robot
+%IW30,EOAT_VacA_kPa,SCPSi zone A (4 inner/mouth cups): vacuum x0.1 kPa,ET 200SP CM 4xIO-Link (-A40.5),IO-Link,,-A41/-A42,Schmalz SCPSi,IO-Link
+%IB32,EOAT_VacA_Status,"SCPSi zone A: bit0 part present (H2), bit1 leakage warning, bit2 condition monitor",ET 200SP CM 4xIO-Link (-A40.5),IO-Link,,-A41/-A42,Schmalz SCPSi,IO-Link
+%IW34,EOAT_VacB_kPa,SCPSi zone B (4 outer/body cups): vacuum x0.1 kPa,ET 200SP CM 4xIO-Link (-A40.5),IO-Link,,-A41/-A42,Schmalz SCPSi,IO-Link
+%IB36,EOAT_VacB_Status,SCPSi zone B: status bits as zone A,ET 200SP CM 4xIO-Link (-A40.5),IO-Link,,-A41/-A42,Schmalz SCPSi,IO-Link
+%QB30,EOAT_VacA_Cmd,"SCPSi zone A: bit0 suction, bit1 blow-off",ET 200SP CM 4xIO-Link (-A40.5),IO-Link,,-A41/-A42,Schmalz SCPSi,IO-Link
+%QB31,EOAT_VacB_Cmd,"SCPSi zone B: bit0 suction, bit1 blow-off",ET 200SP CM 4xIO-Link (-A40.5),IO-Link,,-A41/-A42,Schmalz SCPSi,IO-Link
+%Q210.0,SH_SVON,PLC->JXCP1: servo ON,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%Q210.1,SH_Drive,PLC->JXCP1: DRIVE (start step data),SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%Q210.2,SH_Reset,PLC->JXCP1: alarm reset,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%Q210.3,SH_Setup,PLC->JXCP1: return to origin,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%Q210.4,SH_Hold,PLC->JXCP1: HOLD,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%QB211,SH_StepNo,"PLC->JXCP1: step no. 0 = OUTER (port), 1 = INNER (pick)",SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%I210.0,SH_Ready,JXCP1->PLC: SVRE servo ready,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%I210.1,SH_Busy,JXCP1->PLC: BUSY moving,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%I210.2,SH_InPos,JXCP1->PLC: INP in position,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%I210.3,SH_SetonDone,JXCP1->PLC: SETON origin done,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%I210.4,SH_Alarm,JXCP1->PLC: ALARM (active),SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle
+%IB211,SH_StepEcho,JXCP1->PLC: OUT step echo,SMC JXCP1 PROFINET,PN,,-A35,SMC JXCP1 + LEFS40,PN shuttle

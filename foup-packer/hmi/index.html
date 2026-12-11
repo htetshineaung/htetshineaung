@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto FOUP packer HMI</title>
+<meta name="claude:search" content="Operator screen and live simulation of an automatic FOUP packer. An OHT lowers carriers onto protruding E84 load ports, a shuttle carries them in, a robot with an octopus vacuum gripper bags them in PE then aluminium bags, the head purges and seals, a label goes on the back plate and a roller-top lift drives the pack out to the output port. Plan and section views with moving rollers, shutters, cable chains and sensors sit beside KPIs, E84 lamps, bag drawer levels, vacuum zones, a SECS/GEM host log and fault injection, in the style of a fab OHT simulator dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a fab operator screen, dense and calm
+   IDEA the same housing as the North Link Bridge OHT simulator: map left, instrument aside right
+   PICTURE a live plan and Y-Z section of the packer, OHT hoists, shutters, rollers, chains and sensors all moving
+   COLOUR light grey ground, white panels, teal accent, state colours shared with the OHT sim
+   TYPE IBM Plex Sans + IBM Plex Mono for numbers
+   LAYOUT header strip; map | 340 px aside; under 820 px map 58vh then aside stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f6,#0f1418);--panel:light-dark(#fff,#161d23);--ink:light-dark(#16212b,#e3e9ee);--muted:light-dark(#5d6b78,#93a1ad);--line:light-dark(#d5dbe0,#2a343d);--accent:light-dark(#0b7285,#3bc9db);
+--idle:#8a96a3;--pick:#2f6fde;--carry:#d9820b;--xfer:#1f9d55;--bad:#d6336c;--tool:light-dark(#0b7285,#3bc9db);--stk:#7048e8;--hi:#e8590c;
+--frame:light-dark(#9aa6b1,#56636e);--alu:light-dark(#b9c2ca,#8f9aa4);--pe:light-dark(#74a9f7,#4c79b8);--floor:light-dark(#e8ecef,#1b232a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow-x:clip}
+.mono,.k b,td.n{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;font-weight:700}
+header .sub{color:var(--muted);font-size:13px}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+#mode.auto{color:var(--xfer)}#mode.pause{color:var(--carry)}#mode.alarm{color:var(--bad)}
+#clock{font-size:15px}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:4px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+button.warn{border-color:var(--bad);color:var(--bad)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#map{position:relative;min-height:0;background:var(--bg)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.views{position:absolute;top:10px;left:10px;display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:8px;border:1px solid var(--line)}
+.views button{min-height:32px;border:0;padding:3px 10px}
+.legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 20px)}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:4px 14px 20px}
+aside section{padding:10px 0;border-bottom:1px solid var(--line)}
+h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+h2 span{text-transform:none;letter-spacing:0;font-weight:400}
+.kg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.k{border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.k small{display:block;color:var(--muted);font-size:13px}
+.k b{font-size:19px;font-weight:600;white-space:nowrap}
+.bar{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line)}
+.bar div{height:100%;transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:13px;color:var(--muted)}
+.chips span{display:inline-flex;align-items:center;gap:4px}
+#spark{width:100%;height:46px;display:block;margin-top:8px}
+.step{display:flex;gap:8px;align-items:baseline}
+#stepPill{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+#stepText{font-weight:600}
+.prog{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.prog div{height:100%;background:var(--accent)}
+ol#seq{position:relative;list-style:none;margin:8px 0 0;padding:0;max-height:150px;overflow-y:auto;font-size:13px;border:1px solid var(--line);border-radius:6px}
+ol#seq li{display:grid;grid-template-columns:2.6em minmax(0,1fr);padding:2px 8px;color:var(--muted)}
+ol#seq li.cur{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);font-weight:600}
+ol#seq li.done{color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+.lamps span{display:flex;align-items:center;gap:5px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+.lamps span::before{content:"";width:9px;height:9px;border-radius:50%;border:1px solid var(--idle);flex:none}
+.lamps span.on{color:var(--ink)}
+.lamps span.on::before{background:var(--xfer);border-color:var(--xfer)}
+.lamps span.err::before{background:var(--bad);border-color:var(--bad)}
+.st{font-size:13px;color:var(--muted);margin-top:4px}
+.st b{color:var(--ink);font-weight:600}
+.lvl{display:grid;grid-template-columns:3.4em minmax(0,1fr) 2.6em auto;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.lvl .bar{height:14px}
+.lvl b{text-align:right}
+.lvl button{min-height:34px;padding:2px 8px;min-width:5em}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin:8px 0;font-size:13px}
+.ctl output{font-family:"IBM Plex Mono",monospace}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--accent);height:24px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:2px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{white-space:nowrap;color:var(--muted)}
+.logw{max-height:190px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+#alm{font-size:13px;margin-top:8px;color:var(--bad);min-height:1.4em;font-weight:600}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:820px){body{display:block;height:auto}main{display:block}#map{height:58vh;min-height:360px}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:480px){header{padding:8px 12px}header .sub{display:none}.legend{font-size:12px;gap:2px 8px}}
+@media(prefers-reduced-motion:reduce){.bar div{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Auto FOUP packer</h1><span class="sub">AFP-01 · Rev C · ports 900 mm · E84 · SECS/GEM</span>
+ <span id="mode" class="pill auto"><i></i><span id="modeT">Auto</span></span>
+ <span class="sp"></span>
+ <span id="clock" class="mono">08:00:00</span>
+ <button id="play">Pause</button>
+ <select id="speed" aria-label="Simulation speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="20">20×</option><option value="60">60×</option><option value="200">200×</option></select>
+ <button id="restart">Restart</button>
+</header>
+<main>
+<div id="map">
+ <canvas id="cv" aria-label="Live plan and section of the packer"></canvas>
+ <div class="views" aria-label="Map view">
+  <button data-v="split" class="on">Split</button><button data-v="plan">Plan</button><button data-v="section">Section</button>
+ </div>
+ <div class="legend">
+  <span><i class="sw" style="background:var(--idle)"></i>FOUP</span>
+  <span><i class="sw" style="background:var(--alu)"></i>ALU bag</span>
+  <span><i class="sw" style="background:var(--pe)"></i>PE bag</span>
+  <span><i class="sw" style="background:var(--stk)"></i>Cable chain</span>
+  <span><i class="sw" style="background:var(--xfer)"></i>Sensor made</span>
+  <span><i class="sw" style="background:var(--hi)"></i>Heat / vacuum</span>
+  <span><i class="sw" style="background:var(--carry)"></i>OHT</span>
+ </div>
+</div>
+<aside>
+ <section><h2>Production<span>shift from 08:00</span></h2>
+  <div class="kg">
+   <div class="k"><small>Packed</small><b id="kGood">0</b></div>
+   <div class="k"><small>Shipped by OHT</small><b id="kShip">0</b></div>
+   <div class="k"><small>Last cycle</small><b id="kCyc">–</b></div>
+   <div class="k"><small>Throughput</small><b id="kUph">–</b></div>
+   <div class="k"><small>Availability</small><b id="kAv">100%</b></div>
+   <div class="k"><small>Alarms</small><b id="kAl">0</b></div>
+  </div>
+ </section>
+ <section><h2>Machine state<span>time share</span></h2>
+  <div class="bar" id="sbar"></div>
+  <div class="chips"><span><i class="sw" style="background:var(--idle)"></i>Waiting</span><span><i class="sw" style="background:var(--pick)"></i>Bagging</span><span><i class="sw" style="background:var(--carry)"></i>Purge, seal, label</span><span><i class="sw" style="background:var(--xfer)"></i>Transfer</span><span><i class="sw" style="background:var(--bad)"></i>Alarm</span></div>
+  <svg id="spark" aria-label="Cycle time trend"></svg>
+ </section>
+ <section><h2>Sequence<span id="seqT" class="mono">0.0 s</span></h2>
+  <div class="step"><span class="pill mono" id="stepPill">Step 20</span><span id="stepText">Wait for carrier</span></div>
+  <div class="prog"><div id="prog" style="width:0"></div></div>
+  <ol id="seq"></ol>
+ </section>
+ <section><h2>Load ports · E84<span>protrude 640 mm</span></h2>
+  <div class="two">
+   <div><div class="st" style="margin:0 0 4px"><b>IN</b> port</div><div class="lamps" id="lIn"></div></div>
+   <div><div class="st" style="margin:0 0 4px"><b>OUT</b> port</div><div class="lamps" id="lOut"></div></div>
+  </div>
+  <div class="st">Shuttle <b id="shS">At port</b> · IN shutter <b id="shI">Closed</b></div>
+  <div class="st">Output transfer <b id="xfS">Idle</b> · OUT shutter <b id="shO">Closed</b></div>
+ </section>
+ <section><h2>Bag drawers<span>top-up from left side</span></h2>
+  <div class="lvl"><span>PE</span><div class="bar"><div id="bPE" style="background:var(--pe)"></div></div><b class="mono" id="nPE">50</b><button id="rPE">Refill</button></div>
+  <div class="lvl"><span>ALU</span><div class="bar"><div id="bALU" style="background:var(--alu)"></div></div><b class="mono" id="nALU">50</b><button id="rALU">Refill</button></div>
+  <div class="st" id="drwS">Both drawers locked, cycle may pick</div>
+ </section>
+ <section><h2>Octopus gripper<span>SCPSi IO-Link</span></h2>
+  <div class="lvl"><span>Zone A</span><div class="bar"><div id="bVA" style="background:var(--tool)"></div></div><b class="mono" id="nVA">0</b><span class="mono">kPa</span></div>
+  <div class="lvl"><span>Zone B</span><div class="bar"><div id="bVB" style="background:var(--tool)"></div></div><b class="mono" id="nVB">0</b><span class="mono">kPa</span></div>
+  <div class="st">Pick OK above <b>45 kPa</b> · double sheet <b id="dbl">clear</b> · holding <b id="hold">nothing</b></div>
+ </section>
+ <section><h2>Seal and purge<span>P6010 · RES-5010</span></h2>
+  <div class="kg">
+   <div class="k"><small>ALU bag pressure</small><b id="kBp">101 kPa</b></div>
+   <div class="k"><small>Jaw heat band</small><b id="kHt">off</b></div>
+  </div>
+ </section>
+ <section><h2>Host · SECS/GEM<span>HSMS port 5000</span></h2>
+  <div class="row" id="ctrl"><button data-c="off">Offline</button><button data-c="loc">Local</button><button data-c="rem" class="on">Remote</button></div>
+  <div class="row" style="margin-top:6px"><button id="hStart">S2F41 START</button><button id="hStop">S2F41 STOP</button></div>
+  <div class="logw"><table><tbody id="ev"></tbody></table></div>
+ </section>
+ <section><h2>Settings</h2>
+  <label class="ctl">OHT delivers a carrier every <output id="oArr">60 s</output><input type="range" id="sArr" min="30" max="180" step="5" value="60"></label>
+  <label class="ctl">Vacuum / N2 purge <output id="oPur">14 s</output><input type="range" id="sPur" min="6" max="30" step="1" value="14"></label>
+  <label class="ctl">Impulse seal <output id="oSeal">5.0 s</output><input type="range" id="sSeal" min="3" max="8" step="0.5" value="5"></label>
+ </section>
+ <section><h2>Fault injection</h2>
+  <div class="row"><select id="fault" aria-label="Fault to inject"><option value="">None</option><option value="vac">Octopus vacuum leak</option><option value="dbl">Double bag on next pick</option><option value="n2">N2 fill timeout</option><option value="seal">Seal jaw pressure low</option><option value="label">Barcode verify NG</option><option value="e84">E84 TP3 timeout at IN</option><option value="mdr">Lift deck MDR error</option></select><button id="reset" class="warn">Reset</button></div>
+  <div id="alm" role="status"></div>
+  <div class="note">Simulated machine. Steps, alarms and CEIDs follow plc/AFP_Main.scl, plc/alarms.csv and online/events.csv.</div>
+ </section>
+</aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const CAP=50,HZ_DN=1500,HZ_UP=2060;
+const ALM={13:'Roller error: lift deck zone 0',19:'Vacuum level not reached',20:'N2 fill timeout',23:'Barcode verify failed',27:'Input LP E84 handshake error (TP3)',31:'Octopus picked two bags',32:'Sealer jaw pressure low'};
+const CE={1001:'InPort_CarrierArrived',1002:'InPort_CarrierIDRead',1004:'InPort_CarrierRemoved',1010:'PackStarted',1011:'OuterBag_ALU_Opened',1012:'InnerBag_PE_Opened',1013:'CarrierInInnerBag',1020:'InnerBag_PE_Folded',1030:'OuterBag_ALU_Sealed',1040:'LabelApplied_BackPlate',1041:'LabelVerified_OK',1050:'PackAtOutPort',1051:'OutPort_PackRemoved',1061:'E84_LoadComplete_InPort',1063:'E84_UnloadComplete'};
+const PICK=[360,260],PEP=[470,1120],ALUP=[470,1500],WELL=[1650,960],HOME=[1000,330];
+let S,view='split',lastSeq=-1,uiT=0;
+const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+function fresh(){return{t:0,run:true,speed:+$('speed').value,step:20,st:0,
+ A:{shY:-330,shIn:0,shOut:0,rx:HOME[0],ry:HOME[1],gz:0,lz:980,hz:HZ_DN,jaw:0,noz:0,fold:0,lab:0,mA:0,mP:0,vA:0,vB:0,bp:101,ht:0,packY:960,z1Y:380},
+ anim:null,bg:[],hold:null,inPort:null,shuttle:null,deck:null,z1:null,z2:null,bag:{},cnt:{PE:CAP,ALU:CAP},drw:{PE:0,ALU:0},
+ veh:[],nextArr:4,seqId:0,alarm:null,fault:'',good:0,ship:0,alCount:0,cyc:[],cycStart:0,share:[0,0,0,0,0],ctrl:'rem',hostRun:true,e84:{in:[],out:[]},log:[],roll:{z0:0,z1:0,z2:0},dbl:0,logDirty:1}}
+const SEQ=[
+ {n:20,txt:'Wait: carrier on IN port, shuttle out, both drawers ready',wait:()=>S.inPort&&!S.shuttle&&S.A.shY<=-329&&avail('PE')&&avail('ALU')&&S.hostRun&&S.ctrl!=='off',on:()=>{S.shuttle=S.inPort;S.inPort=null;S.cycStart=S.t}},
+ {n:25,d:1,txt:'Read carrier ID (RFID)',ev:[[.6,1002],[.9,1010]]},
+ {n:28,d:2.5,txt:'Shuttle in through the shutter tunnel',kf:[[.2,{shIn:1}],[.8,{shY:260}],[1,{shIn:0}]]},
+ {n:30,d:4,txt:'Octopus: ALU bag from drawer to head',bag:'ALU',kf:[[.3,{rx:ALUP[0],ry:ALUP[1],vA:0,vB:0}],[.42,{vA:72,vB:70}],[.88,{rx:WELL[0],ry:WELL[1]}],[.96,{vA:0,vB:0}]],at:[[.4,()=>takeBag('ALU')],[.9,()=>{S.hold=null;S.bag.alu=1}]]},
+ {n:32,d:1.5,txt:'Open ALU mouth (bellows cups)',kf:[[1,{mA:1}]],ev:[[.9,1011]]},
+ {n:34,d:4,txt:'Octopus: PE bag into the ALU bag',bag:'PE',kf:[[.3,{rx:PEP[0],ry:PEP[1],vA:0,vB:0}],[.42,{vA:70,vB:71}],[.88,{rx:WELL[0],ry:WELL[1]}],[.96,{vA:0,vB:0}]],at:[[.4,()=>takeBag('PE')],[.9,()=>{S.hold=null;S.bag.pe=1}]]},
+ {n:36,d:1.5,txt:'Open PE mouth',kf:[[1,{mP:1}]],ev:[[.9,1012]]},
+ {n:40,d:1.5,txt:'Lift deck up into the bags',kf:[[1,{lz:1100,rx:HOME[0],ry:HOME[1]}]]},
+ {n:45,d:6,txt:'Robot: carrier from shuttle into PE bag',kf:[[.28,{rx:PICK[0],ry:PICK[1]}],[.33,{gz:1}],[.4,{gz:0}],[.82,{rx:WELL[0],ry:WELL[1]}],[1,{rx:HOME[0],ry:HOME[1]}]],
+  at:[[.36,()=>{S.hold=S.shuttle;S.shuttle=null;S.bg.push(mk(SH_OUT,'sh'))}],[.84,()=>{S.deck=S.hold;S.hold=null;S.bag.foup=1;S.A.packY=960}]],ev:[[.4,1004],[.85,1013]]},
+ {n:50,d:1,txt:'Lift to fold level',kf:[[1,{lz:1050}]]},
+ {n:54,d:2,txt:'PE tuck, fold and press',kf:[[.7,{fold:1}]],ev:[[.9,1020]]},
+ {n:60,d:1,txt:'Lift to seal level',kf:[[1,{lz:980}]]},
+ {n:64,d:1.5,txt:'Gather clamp, snorkel nozzle in',kf:[[1,{noz:1,jaw:.35}]]},
+ {n:65,d:()=>+$('sPur').value,txt:'Vacuum / N2 purge cycles',kf:[[.22,{bp:18}],[.45,{bp:96}],[.7,{bp:16}],[.92,{bp:40}]],at:[[.5,()=>flt('n2',20)]]},
+ {n:70,d:()=>+$('sSeal').value,txt:'Impulse seal, ALU bag',kf:[[.12,{noz:0}],[.2,{jaw:1}],[.55,{ht:1}],[1,{ht:0}]],at:[[.3,()=>flt('seal',32)],[.9,()=>S.bag.sealed=1]],ev:[[.95,1030]]},
+ {n:78,d:1.5,txt:'Jaws open, head up',kf:[[.3,{jaw:0,mA:0,mP:0}],[1,{hz:HZ_UP,bp:101}]]},
+ {n:80,d:1.5,txt:'Lift to label height',kf:[[1,{lz:1000}]]},
+ {n:82,d:4,txt:'Print and apply label on back plate',kf:[[.5,{lab:1}],[1,{lab:0}]],at:[[.5,()=>S.bag.label=1]],ev:[[.9,1040]]},
+ {n:84,d:1,txt:'Verify barcode',at:[[.6,()=>flt('label',23)]],ev:[[.9,1041]]},
+ {n:86,txt:'Wait: output zone 1 free',wait:()=>!S.z1},
+ {n:88,d:2,txt:'Lift to 900 mm, deck flush with zone 1',kf:[[1,{lz:900}]]},
+ {n:90,d:3,txt:'Roller-top lift drives the pack out',kf:[[1,{packY:380}]],at:[[.05,()=>flt('mdr',13)],[.99,()=>{S.z1=S.deck;S.z1.lab=1;S.deck=null;S.A.z1Y=380}]]},
+ {n:94,d:2,txt:'Reset well: head down, fold back',kf:[[1,{hz:HZ_DN,fold:0,lz:980}]],at:[[.1,()=>{S.bag={};S.good++;S.cyc.push(S.t-S.cycStart);if(S.cyc.length>24)S.cyc.shift()}]]}];
+const SH_OUT={d:2.5,kf:[[.2,{shIn:1}],[.8,{shY:-330}],[1,{shIn:0}]]};
+const XF={d:5,kf:[[.2,{shOut:1}],[.8,{z1Y:-330}],[1,{shOut:0}]]};
+function mk(def,tag){const keys=new Set();for(const [,o] of def.kf||[])for(const k in o)keys.add(k);const A0={};keys.forEach(k=>A0[k]=S.A[k]);
+ return{def,tag,t:0,d:typeof def.d==='function'?def.d():def.d||0,A0,keys:[...keys],fired:new Set()}}
+function tickAnim(a,dt){a.t+=dt;const p=a.d?Math.min(1,a.t/a.d):1;
+ for(const k of a.keys){let f0=0,v0=a.A0[k],v=null;for(const [f,o] of a.def.kf){if(!(k in o))continue;if(p<=f){v=v0+(o[k]-v0)*ease(f>f0?(p-f0)/(f-f0):1);break}f0=f;v0=o[k]}S.A[k]=v===null?v0:v}
+ for(const [i,arr] of [['at',a.def.at],['ev',a.def.ev]])(arr||[]).forEach(([f,x],j)=>{const id=i+j;if(p>=f&&!a.fired.has(id)&&!S.alarm){a.fired.add(id);i==='at'?x():ev(x)}});
+ return p>=1}
+function avail(b){return S.cnt[b]>0&&S.drw[b]===0}
+function takeBag(b){S.cnt[b]--;S.hold=b;
+ if(S.fault==='vac'){S.A.vA=28;raise(19);return}
+ if(S.fault==='dbl'){S.fault='';$('fault').value='';S.cnt[b]--;S.dbl=3;S.alCount++;logRow('S5F1',`ALID 31 warning · ${ALM[31]}, robot peels one back and retries`)}}
+function flt(f,id){if(S.fault===f)raise(id)}
+function raise(id){S.alarm=id;S.alCount++;logRow('S5F1',`ALID ${id} set · ${ALM[id]}`)}
+function ev(id){if(S.ctrl!=='off')logRow('S6F11',`CEID ${id} ${CE[id]||''}`)}
+function logRow(s,x){S.log.unshift([clk(S.t),s,x]);if(S.log.length>60)S.log.pop();S.logDirty=1}
+function clk(t){const s=Math.floor(t+8*3600)%86400;return[s/3600|0,(s/60|0)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')}
+// OHT vehicles run on a rail along X above both ports (y = -330)
+const E84L=[[['VALID','CS_0'],.5],[['VALID','CS_0','L_REQ'],.5],[['VALID','CS_0','L_REQ','TR_REQ'],.5],[['VALID','CS_0','L_REQ','TR_REQ','READY'],.5],[['VALID','CS_0','L_REQ','TR_REQ','READY','BUSY'],5,'down'],[['VALID','CS_0','TR_REQ','READY','BUSY'],4,'up'],[['VALID','CS_0','READY','COMPT'],.6],[[],.4]];
+const E84U=E84L.map(([s,d,h])=>[s.map(x=>x==='L_REQ'?'U_REQ':x),d,h]);
+function vehTick(v,dt){const io=v.job==='load'?'in':'out';
+ if(v.st==='go'){const dx=v.px-v.x;v.x+=Math.sign(dx)*Math.min(Math.abs(dx),900*dt);if(Math.abs(v.px-v.x)<1){v.st='xfer';v.ph=0;v.pt=0;if(v.job==='load')ev(1001)}}
+ else if(v.st==='xfer'){const L=v.job==='load'?E84L:E84U;const [sig,d,h]=L[v.ph];
+  if(v.job==='load'&&h==='down'&&S.fault==='e84'&&v.pt>d*.5){raise(27);return}
+  v.pt+=dt;const p=Math.min(1,v.pt/d);v.hz=h==='down'?p:h==='up'?1-p:0;S.e84[io]=sig;
+  if(h==='down'&&p>=1){if(v.job==='load'){S.inPort=v.load;v.load=null}else{v.load=S.z2;S.z2=null}}
+  if(v.pt>=d){v.ph++;v.pt=0;if(v.ph>=L.length){v.st='leave';S.e84[io]=[];if(v.job==='load')ev(1061);else{ev(1063);ev(1051);S.ship++}}}}
+ else{v.x+=900*dt;v.hz=0}}
+function sched(dt){S.nextArr-=dt;
+ if(S.nextArr<=0&&!S.inPort&&!S.veh.some(v=>v.job==='load'&&v.st!=='leave')&&S.ctrl!=='off'&&S.hostRun){S.nextArr=+$('sArr').value;S.seqId++;S.veh.push({job:'load',x:-900,px:PICK[0],st:'go',hz:0,load:{id:'FP'+(4100+S.seqId)}})}
+ if(S.z2&&S.z2.ready&&!S.veh.some(v=>v.job==='unload'&&v.st!=='leave'))S.veh.push({job:'unload',x:-900,px:1650,st:'go',hz:0,load:null});
+ S.veh=S.veh.filter(v=>v.x<2900)}
+function stepIdx(){return SEQ.findIndex(s=>s.n===S.step)}
+function update(dt){
+ if(S.alarm){S.share[4]+=dt;return}
+ sched(dt);S.veh.forEach(v=>vehTick(v,dt));if(S.alarm)return;
+ S.bg=S.bg.filter(a=>{const done=tickAnim(a,dt);if(done&&a.tag==='xf'){S.z2=S.z1;S.z1=null;S.A.z1Y=380;S.z2.ready=1;ev(1050)}return!done});
+ const xb=S.bg.find(a=>a.tag==='xf');
+ if(!xb&&S.z1&&!S.z2&&S.step!==90)S.bg.push(mk(XF,'xf'));
+ S.roll.z1=S.step===90||(xb&&xb.t>xb.d*.2&&xb.t<xb.d*.8)?1:0;S.roll.z2=xb&&xb.t>xb.d*.3&&xb.t<xb.d*.8?1:0;S.roll.z0=S.step===90?1:0;
+ for(const b of ['PE','ALU'])if(S.drw[b]>0){S.drw[b]-=dt;if(S.drw[b]<=0){S.drw[b]=0;S.cnt[b]=CAP;logRow('PLC',`${b} drawer closed and locked, ${CAP} bags`)}}
+ const s=SEQ[stepIdx()];S.st+=dt;
+ const cat=S.step<=20||S.step===86?0:S.step<=45?1:S.step<=84?2:3;
+ if(s.wait){S.share[s.wait()?cat:0]+=dt;if(s.wait()){s.on&&s.on();next()}return}
+ if(s.bag&&!S.anim&&!avail(s.bag)){S.share[0]+=dt;S.st=0;return}
+ S.share[cat]+=dt;
+ if(!S.anim)S.anim=mk(s);
+ if(tickAnim(S.anim,dt)&&!S.alarm)next()}
+function next(){const i=stepIdx();S.step=SEQ[(i+1)%SEQ.length].n;S.st=0;S.anim=null}
+// ---------- drawing ----------
+const C={};
+function cols(){const cs=getComputedStyle(document.documentElement),p=document.createElement('i');document.body.append(p);
+ for(const k of ['bg','panel','ink','muted','line','accent','idle','pick','carry','xfer','bad','tool','stk','hi','frame','alu','pe','floor']){p.style.color=cs.getPropertyValue('--'+k).trim();C[k]=getComputedStyle(p).color}p.remove()}
+function alpha(c,a){const m=c.match(/[\d.]+/g);return m?`rgba(${m[0]},${m[1]},${m[2]},${a})`:c}
+function rect(x,y,w,h,f,s){ctx.beginPath();ctx.rect(x,y,w,h);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=s;ctx.stroke()}}
+function rr(x,y,w,h,r,f,s){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=s;ctx.stroke()}}
+function line(pts,s,w){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=s;ctx.lineWidth=w||1;ctx.stroke();ctx.lineWidth=1}
+function txt(t,x,y,al,c,sz){ctx.font=`${sz||12}px "IBM Plex Sans",system-ui,sans-serif`;ctx.textAlign=al||'left';ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(t,x,y);ctx.fillStyle=c||C.muted;ctx.fillText(t,x,y);ctx.lineWidth=1}
+function dot(x,y,on,r){ctx.beginPath();ctx.arc(x,y,r||3.5,0,7);ctx.fillStyle=on?C.xfer:C.panel;ctx.fill();ctx.strokeStyle=on?C.xfer:C.idle;ctx.stroke()}
+const fit=(w,h,aw,ah)=>Math.min(w/aw,h/ah);
+const PL=[-760,2060,-760,1640],SEC=[[-760,480],[-760,1720],2780];
+const secW=(SEC[0][1]-SEC[0][0])+(SEC[1][1]-SEC[1][0])+160;
+// plan: X right, Y up the screen (ports at the bottom)
+function plan(B){const [X0,X1,Y0,Y1]=PL,k=fit(B.w,B.h-24,X1-X0,Y1-Y0),ox=B.x+(B.w-(X1-X0)*k)/2,oy=B.y+20;
+ const P=(x,y)=>[ox+(x-X0)*k,oy+(Y1-y)*k],R=(x0,y0,x1,y1,f,s)=>{const [a,b]=P(x0,y1),[c,d]=P(x1,y0);rect(a,b,c-a,d-b,f,s)};
+ txt('Plan',ox,B.y+12,'left',C.ink,13);
+ R(0,0,2000,1600,C.floor,C.frame);R(100,-640,620,0,C.panel,C.frame);R(1390,-650,1910,-30,C.panel,C.frame);
+ const [ra,rb]=P(X0,-330),[rc]=P(X1,-330);line([[ra,rb-5],[rc,rb-5]],C.carry);line([[ra,rb+5],[rc,rb+5]],C.carry);
+ for(const [b,y0,y1] of [['PE',1060,1180],['ALU',1440,1560]]){const o=S.drw[b]>0?-640:0;R(20+o,y0,920+o,y1,C.panel,C.frame);R(40+o,y0+15,40+o+840*S.cnt[b]/CAP,y1-15,b==='PE'?C.pe:C.alu);const [tx,ty]=P(60+o,(y0+y1)/2);txt(`${b} drawer · ${S.cnt[b]}`,tx,ty+4,'left',C.ink,11)}
+ for(const [y0,y1,on] of [[40,720,S.roll.z1],[-650,-30,S.roll.z2]])for(let y=y0+30;y<y1;y+=60){const [a,b]=P(1410,y),[c]=P(1890,y);line([[a,b],[c,b]],on&&((y/60|0)+(S.t*8|0))%2?C.accent:C.frame,2)}
+ const [s1x,s1y]=P(100,0),[s2x]=P(620,0);line([[s1x,s1y],[s1x+(s2x-s1x)*(1-S.A.shIn),s1y]],C.ink,4);
+ const [s3x,s3y]=P(1390,0),[s4x]=P(1910,0);line([[s3x,s3y],[s3x+(s4x-s3x)*(1-S.A.shOut),s3y]],C.ink,4);
+ R(1400,720,1900,1200,null,C.frame);R(1720,1240,1880,1400,C.panel,C.frame);
+ const fp=(x,y,c,id)=>{R(x-195,y-165,x+195,y+165,c,C.ink);const [a,b]=P(x,y);txt(id,a,b+4,'center',C.ink,11)};
+ const sy=S.A.shY;R(160,sy-200,560,sy+200,null,C.stk);
+ if(S.inPort)fp(360,-330,C.idle,S.inPort.id);if(S.shuttle)fp(360,sy,C.idle,S.shuttle.id);
+ if(S.deck)fp(1650,S.A.packY,S.bag.sealed?C.alu:C.idle,S.deck.id);if(S.z1)fp(1650,S.A.z1Y,C.alu,S.z1.id);if(S.z2)fp(1650,-330,C.alu,S.z2.id);
+ const bx=1000,by=650,L1=720,L2=700,dx=S.A.rx-bx,dy=S.A.ry-by,d=Math.max(1,Math.min(Math.hypot(dx,dy),L1+L2-1)),a=Math.atan2(dy,dx),c=Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d));
+ const [pb,qb]=P(bx,by),[pe,qe]=P(bx+L1*Math.cos(a+c),by+L1*Math.sin(a+c)),[pt,qt]=P(bx+d*Math.cos(a),by+d*Math.sin(a));
+ ctx.lineCap='round';line([[pb,qb],[pe,qe]],C.ink,Math.max(6,150*k));line([[pe,qe],[pt,qt]],C.ink,Math.max(5,110*k));line([[pb,qb],[pe,qe],[pt,qt]],C.stk,2);ctx.lineCap='butt';
+ ctx.beginPath();ctx.arc(pb,qb,Math.max(8,170*k),0,7);ctx.fillStyle=C.panel;ctx.fill();ctx.strokeStyle=C.ink;ctx.stroke();
+ if(S.hold){const hc=S.hold==='PE'?C.pe:S.hold==='ALU'?C.alu:C.idle,w=(S.hold.id?195:S.hold==='PE'?380:410)*k,h=(S.hold.id?165:420)*k;rect(pt-w,qt-h,2*w,2*h,alpha(hc,.85),C.ink)}
+ const on=S.A.vA>45;for(let i=0;i<8;i++){const an=i/8*6.283,r=Math.max(6,190*k);ctx.beginPath();ctx.arc(pt+Math.cos(an)*r,qt+Math.sin(an)*r*.6,2.5,0,7);ctx.fillStyle=on?C.hi:C.tool;ctx.fill()}
+ for(const v of S.veh){const [vx,vy]=P(v.x,-330);rr(vx-22,vy-12,44,24,4,C.carry,C.ink)}
+ const lab=(t,x,y,al)=>{const [a,b]=P(x,y);txt(t,a,b,al||'center')};
+ lab('IN port',360,-710);lab('OUT port',1650,-710);lab('OHT rail',-740,-290,'left');lab('well',1650,1225);lab('label',1800,1420);lab('robot',1000,470);lab('aisle',470,1300);lab('zone 1',1650,60);}
+// section: IN line and OUT line, Y horizontal (ports on the left), Z up
+function section(B){const k=fit(B.w,B.h-24,secW,SEC[2]),ox=B.x+(B.w-secW*k)/2,oy=B.y+20+SEC[2]*k;
+ txt('Section',ox,B.y+12,'left',C.ink,13);
+ panel(ox,oy,k,SEC[0],'IN line, x 360',true);panel(ox+(SEC[0][1]-SEC[0][0]+160)*k,oy,k,SEC[1],'OUT line, x 1650',false)}
+function panel(ox,oy,k,[Y0,Y1],title,isIn){
+ const P=(y,z)=>[ox+(y-Y0)*k,oy-z*k],R=(y0,z0,y1,z1,f,s)=>{const [a,b]=P(y0,z1),[c,d]=P(y1,z0);rect(a,b,c-a,d-b,f,s)};
+ const lab=(t,y,z,al,c)=>{const [a,b]=P(y,z);txt(t,a,b,al||'center',c)};
+ lab(title,40,2120,'left',C.ink);
+ line([P(Y0,0),P(Y1,0)],C.frame,2);R(0,80,Math.min(1600,Y1),2000,alpha(C.floor,.9),C.frame);R(-660,830,0,860,C.frame);R(-20,1300,30,1340,C.frame);
+ R(-700,2650,0,2680,C.carry);if(isIn)lab('OHT rail, height shortened',-700,2720,'left');
+ const veh=S.veh.find(v=>Math.abs(v.x-(isIn?360:1650))<260);let hz=0;
+ if(veh){R(-560,2500,-100,2650,alpha(C.carry,.85),C.ink);hz=2120-(2120-900)*(veh.hz||0);const [a,b]=P(-400,2500),[c,d]=P(-260,hz+340);line([[a,b],[a,d]],C.ink);line([[c,b],[c,d]],C.ink);R(-450,hz+340,-210,hz+370,C.ink);if(veh.load)foup(P,-330,hz,veh.load,k,!isIn)}
+ const [pa,pb]=P(-640,1250);dot(pa,pb,(S.e84[isIn?'in':'out']||[]).length>0,4.5);txt('E84 PIO',pa+8,pb+4);
+ if(isIn){
+  const sy=S.A.shY;chain(P,k,-520,sy,840,76,false,900);R(sy-200,880,sy+200,900,C.ink);
+  if(S.inPort)foup(P,-330,900,S.inPort,k);if(S.shuttle)foup(P,sy,900,S.shuttle,k);
+  shutter(P,S.A.shIn);
+  dot(...P(-640,960),!!S.inPort);dot(...P(10,1080),S.A.shIn>.02&&S.A.shIn<.98&&(!!S.shuttle||S.step===45),4);dot(...P(400,960),!!S.shuttle&&sy>250);
+  const g=S.step===45&&S.A.rx<520,gz=1240+400*(1-S.A.gz);if(g){octo(P,360,gz,k);R(250,gz,470,gz+60,C.ink)}
+  if(g&&S.hold&&S.hold.id)foup(P,360,gz-340,S.hold,k);
+  line([P(-720,0),P(-720,900)],C.muted);lab('900 mm',-700,450,'left');lab('shuttle + shutter',-120,760);
+ }else{
+  rollers(P,k,-650,-30,S.roll.z2,900);rollers(P,k,40,720,S.roll.z1,900);shutter(P,S.A.shOut);
+  if(S.z2)foup(P,-330,900,S.z2,k,true);if(S.z1)foup(P,S.A.z1Y,900,S.z1,k,true);
+  dot(...P(-640,960),!!S.z2);dot(...P(60,960),!!S.z1&&S.A.z1Y<120&&S.A.z1Y>-60||!!S.deck&&S.A.packY<500);dot(...P(700,960),!!S.z1&&S.A.z1Y>300);
+  const lz=S.A.lz,hz=S.A.hz,sealZ=hz-100;
+  R(700,80,740,2000,C.frame);R(1580,80,1620,2000,C.frame);
+  chain(P,k,1260,0,lz-40,70,true,1300,900);chain(P,k,1420,0,hz+30,70,true,1700,900);
+  if(S.bag.alu&&!S.bag.sealed){const bot=S.deck?lz-50:hz-720;bag(P,960,hz,bot,S.A.mA,C.alu,440);if(S.bag.pe){const top=S.deck&&S.A.fold>.5?lz+380:hz-20;bag(P,960,top,S.deck?lz-30:hz-660,S.A.mP,C.pe,400)}}
+  rollers(P,k,760,1160,S.roll.z0,lz);R(760,lz-70,1160,lz-50,C.ink);dot(...P(1180,lz+40),!!S.deck);
+  if(S.deck)foup(P,S.A.packY,lz,S.deck,k,S.bag.sealed,S.bag.label);
+  R(720,hz,1200,hz+60,C.ink);
+  for(const yy of [800,1120]){const [a,b]=P(yy,hz-12);ctx.beginPath();ctx.arc(a,b,Math.max(2.5,22*k),0,7);ctx.fillStyle=S.A.mA>.5?C.hi:C.tool;ctx.fill()}
+  const j=S.A.jaw*170,jc=S.A.ht>.05?C.hi:C.ink;R(700+j,sealZ-25,760+j,sealZ+25,jc);R(1160-j,sealZ-25,1220-j,sealZ+25,jc);
+  if(S.A.noz>.01){const [a,b]=P(1330-360*S.A.noz,sealZ),[c]=P(1420,sealZ);line([[a,b],[c,b]],C.tool,3)}
+  R(1300,980,1460,1200,C.panel,C.frame);const ly=1300-130*S.A.lab;R(ly-40,1060,ly,1120,C.ink);
+  line([P(1540,2000),P(1540,hz+80),P(1200,hz+80)],C.tool,1.5);
+  lab(S.A.bp<95?`${S.A.bp|0} kPa`:'',1350,hz+130,'left',C.hi);
+  lab('zone 2',-330,770);lab('zone 1',380,770);lab('lift',960,lz-150);lab('head',960,hz+110);lab('label',1380,1230)}}
+function foup(P,y,z,c,k,pack,label){const [a,b]=P(y-170,z+340),[cx,d]=P(y+170,z),w=cx-a,h=d-b;
+ if(pack){rr(a-4,b-5,w+8,h+5,6,C.alu,C.ink);if(label!==false)rect(a+w-9,b+h*.35,6,h*.28,C.panel,C.ink);txt(c.id,a+w/2,b+h*.6,'center',C.ink,11);return}
+ rr(a,b+h*.12,w,h*.88,4,C.idle,C.ink);rect(a+w*.3,b,w*.4,h*.12,C.idle,C.ink);if(label)rect(a+w-7,b+h*.35,5,h*.28,C.panel,C.ink);
+ txt(c.id,a+w/2,b+h*.6,'center',C.ink,11)}
+function bag(P,y,top,bot,open,col,half){const hw=half*(.6+.4*open),[a,b]=P(y-hw,top),[c,d]=P(y+hw,bot),i=(c-a)*.06;
+ ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(a+i,d);ctx.lineTo(c-i,d);ctx.lineTo(c,b);ctx.fillStyle=alpha(col,.3);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1}
+function rollers(P,k,y0,y1,on,z){const n=Math.max(2,Math.round((y1-y0)/80)),r=Math.max(2.5,25*k),an=on?S.t*9:0;
+ for(let i=0;i<n;i++){const [a,b]=P(y0+(i+.5)*(y1-y0)/n,z-25);ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fillStyle=C.panel;ctx.fill();ctx.strokeStyle=C.ink;ctx.stroke();line([[a,b],[a+Math.cos(an)*r,b+Math.sin(an)*r]],on?C.accent:C.ink,1.5)}}
+function shutter(P,o){const [a,b]=P(0,1300),[,d]=P(0,860);rect(a-3,b,6,(d-b)*(1-o),C.ink);if(o>.05)txt('open',a+6,b+12,'left',C.accent,11)}
+// igus E2.1 chain: fixed end, rolling 180 degree loop, moving end; length L is constant
+function chain(P,k,yF,yC,zM,r,vert,zF,L){ctx.setLineDash([4,2]);ctx.lineWidth=Math.max(3,36*k);ctx.strokeStyle=C.stk;ctx.beginPath();
+ if(!vert){const z0=zF-60,yl=(900+yF+yC)/2,[a,b]=P(yF,z0),[c]=P(yl,z0),[,f]=P(yl,z0+r),[g,h]=P(yC,z0+r);ctx.moveTo(a,b);ctx.lineTo(c,b);ctx.arc(c,(b+h)/2,(b-h)/2,Math.PI/2,-Math.PI/2,true);ctx.lineTo(g,h)}
+ else{const zl=(zF+zM-L)/2,[a,b]=P(yF,zF),[,d]=P(yF,zl),[e]=P(yF+r,zl),[,h]=P(yF+r,zM);ctx.moveTo(a,b);ctx.lineTo(a,d);ctx.arc((a+e)/2,d,(e-a)/2,Math.PI,0,true);ctx.lineTo(e,h)}
+ ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1}
+function octo(P,y,z,k){const on=S.A.vA>45;for(let i=-3;i<=3;i+=2){const [a,b]=P(y+i*50,z),[c,d]=P(y+i*80,z-110);ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(a,(b+d)/2,c,d);ctx.strokeStyle=C.tool;ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;ctx.beginPath();ctx.arc(c,d,3,0,7);ctx.fillStyle=on?C.hi:C.tool;ctx.fill()}}
+function draw(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1,W=r.width,H=r.height;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ const top=54,bot=W<560?84:48,B={x:10,y:top,w:W-20,h:H-top-bot},pw=PL[1]-PL[0],ph=PL[3]-PL[2];
+ if(view==='plan')return plan(B);if(view==='section')return section(B);
+ const f=pw/ph/(pw/ph+secW/SEC[2]),side=Math.min(fit(B.w*f-6,B.h-24,pw,ph),fit(B.w*(1-f)-6,B.h-24,secW,SEC[2]));
+ let g=.5,best=0;for(const q of [.38,.42,.46,.5,.54]){const v=Math.min(fit(B.w,B.h*q-28,pw,ph),fit(B.w,B.h*(1-q)-28,secW,SEC[2]));if(v>best){best=v;g=q}}
+ if(side>=best){plan({...B,w:B.w*f-6});section({...B,x:B.x+B.w*f+6,w:B.w*(1-f)-6})}
+ else{plan({...B,h:B.h*g-4});section({...B,y:B.y+B.h*g+4,h:B.h*(1-g)-4})}}
+// ---------- aside ----------
+const LIN=['VALID','CS_0','L_REQ','TR_REQ','READY','BUSY','COMPT','HO_AVBL'],LOUT=LIN.map(x=>x==='L_REQ'?'U_REQ':x);
+$('seq').innerHTML=SEQ.map(s=>`<li><span class="mono">${s.n}</span><span>${s.txt}</span></li>`).join('');
+const seqLis=[...$('seq').children];
+function ui(){
+ $('clock').textContent=clk(S.t);
+ const st=S.alarm?'alarm':S.run?'auto':'pause';$('mode').className='pill '+st;$('modeT').textContent=S.alarm?'Alarm':S.run?(S.ctrl==='rem'?'Auto · remote':S.ctrl==='loc'?'Auto · local':'Auto · offline'):'Paused';
+ const i=stepIdx(),s=SEQ[i];$('stepPill').textContent='Step '+S.step;$('stepText').textContent=s.txt+(s.bag&&!S.anim&&!avail(s.bag)?' (waiting for drawer)':'');
+ $('prog').style.width=(S.anim&&S.anim.d?Math.min(100,S.anim.t/S.anim.d*100):0)+'%';$('seqT').textContent=S.st.toFixed(1)+' s';
+ if(lastSeq!==S.step){seqLis.forEach((li,j)=>li.className=j===i?'cur':j<i?'done':'');const ol=$('seq');ol.scrollTop=seqLis[i].offsetTop-ol.clientHeight/2;lastSeq=S.step}
+ $('kGood').textContent=S.good;$('kShip').textContent=S.ship;const lc=S.cyc.at(-1);$('kCyc').textContent=lc?lc.toFixed(0)+' s':'–';
+ $('kUph').textContent=S.good>1?(S.good/S.t*3600).toFixed(1)+' /h':'–';
+ const tot=S.share.reduce((a,b)=>a+b,0)||1;$('kAv').textContent=(100-S.share[4]/tot*100).toFixed(1)+'%';$('kAl').textContent=S.alCount;
+ $('sbar').innerHTML=['idle','pick','carry','xfer','bad'].map((c,j)=>`<div style="width:${S.share[j]/tot*100}%;background:var(--${c})"></div>`).join('');
+ const lamp=(L,sig,err)=>L.map(x=>`<span class="${x==='HO_AVBL'?(err?'err':'on'):sig.includes(x)?'on':''}">${x}</span>`).join('');
+ $('lIn').innerHTML=lamp(LIN,S.e84.in,S.alarm===27);$('lOut').innerHTML=lamp(LOUT,S.e84.out,false);
+ const sh=S.bg.find(a=>a.tag==='sh'),xb=S.bg.find(a=>a.tag==='xf');
+ $('shS').textContent=S.step===28?'Moving in':sh?'Returning to port':S.A.shY>250?'At pick, inside':'At port';
+ const sd=o=>o>.98?'Open':o>0.01?'Moving':'Closed';$('shI').textContent=sd(S.A.shIn);$('shO').textContent=sd(S.A.shOut);
+ $('xfS').textContent=S.step===90?'Eject from lift':xb?(xb.t<xb.d*.2?'Open shutter':xb.t<xb.d*.8?'Zone 1 to zone 2':'Close shutter'):S.z1?'Accumulate, zone 1':S.z2?'Waiting for OHT':'Idle';
+ for(const b of ['PE','ALU']){$('b'+b).style.width=S.cnt[b]/CAP*100+'%';$('n'+b).textContent=S.cnt[b];const btn=$('r'+b);btn.textContent=S.drw[b]>0?Math.ceil(S.drw[b])+' s':'Refill';btn.className=S.drw[b]>0?'on':S.cnt[b]<5?'warn':''}
+ $('drwS').textContent=S.drw.PE>0||S.drw.ALU>0?'Drawer out: AZM40 unlocked, robot keeps out, cycle waits at the bag step':S.cnt.PE<5||S.cnt.ALU<5?'ALID 25: bag stack low, press Refill':'Both drawers locked, cycle may pick';
+ for(const z of ['A','B']){const v=S.A['v'+z];$('bV'+z).style.width=Math.min(100,v/80*100)+'%';$('nV'+z).textContent=v.toFixed(0)}
+ $('dbl').textContent=S.dbl>0?'two bags':'clear';$('hold').textContent=S.hold?(S.hold.id?'carrier '+S.hold.id:S.hold+' bag'):'nothing';
+ $('kBp').textContent=S.A.bp.toFixed(0)+' kPa';$('kHt').textContent=S.A.ht>.05?(120+80*S.A.ht).toFixed(0)+' °C':'off';
+ $('alm').textContent=S.alarm?`ALID ${S.alarm}: ${ALM[S.alarm]}. Clear the cause, then Reset.`:'';
+ if(S.logDirty){$('ev').innerHTML=S.log.slice(0,40).map(([t,m,x])=>`<tr><td class="n">${t}</td><td class="n">${m}</td><td>${x}</td></tr>`).join('');S.logDirty=0}
+ spark()}
+function spark(){const s=$('spark'),W=s.clientWidth,H=s.clientHeight,v=S.cyc;
+ if(v.length<2){s.innerHTML=`<text x="0" y="${H/2+4}" font-size="13" fill="var(--muted)">Cycle-time trend appears after two packs</text>`;return}
+ const mx=Math.max(...v)*1.05,mn=Math.min(...v)*.95,pts=v.map((y,i)=>[i/(v.length-1)*(W-44)+2,H-6-(y-mn)/(mx-mn||1)*(H-14)]),l=pts.at(-1);
+ s.innerHTML=`<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map(p=>p.join(',')).join(' ')}"/><circle cx="${l[0]}" cy="${l[1]}" r="3" fill="var(--accent)"/><text x="${W-38}" y="${Math.min(H-2,Math.max(12,l[1]+4))}" font-size="12" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${v.at(-1).toFixed(0)} s</text>`}
+// ---------- controls ----------
+function restart(){S=fresh();lastSeq=-1;logRow('PLC','Restart: axes homed, shuttle at port, drawers locked');cols()}
+$('play').onclick=()=>{S.run=!S.run;$('play').textContent=S.run?'Pause':'Play'};
+$('speed').onchange=e=>S.speed=+e.target.value;
+$('restart').onclick=restart;
+const vb=[...document.querySelectorAll('.views button')];
+function setView(v){view=v;vb.forEach(x=>x.classList.toggle('on',x.dataset.v===v));try{localStorage.setItem('afpView',v)}catch(e){}}
+vb.forEach(b=>b.onclick=()=>setView(b.dataset.v));
+for(const b of ['PE','ALU'])$('r'+b).onclick=()=>{if(S.drw[b]>0)return;if(S.hold===b){logRow('PLC',`${b} refill held: octopus is picking from this drawer`);return}S.drw[b]=20;logRow('PLC',`${b} drawer unlocked for top-up (LED green), robot zone limited`)};
+const cb=[...document.querySelectorAll('#ctrl button')];
+cb.forEach(b=>b.onclick=()=>{S.ctrl=b.dataset.c;cb.forEach(x=>x.classList.toggle('on',x===b));logRow(S.ctrl==='off'?'S1F15':'S1F17',{off:'Equipment offline',loc:'Online local',rem:'Online remote'}[S.ctrl])});
+$('hStart').onclick=()=>{if(S.ctrl!=='rem')return logRow('S2F42','HCACK 2, not in remote');S.hostRun=true;logRow('S2F41','START, HCACK 0')};
+$('hStop').onclick=()=>{if(S.ctrl!=='rem')return logRow('S2F42','HCACK 2, not in remote');S.hostRun=false;logRow('S2F41','STOP, HCACK 0: finish this pack, take no new carriers')};
+$('fault').onchange=e=>{S.fault=e.target.value;if(S.fault)logRow('SIM','Fault armed: '+e.target.selectedOptions[0].text)};
+$('reset').onclick=()=>{if(S.alarm){logRow('S5F1',`ALID ${S.alarm} cleared`);S.alarm=null}S.fault='';$('fault').value=''};
+for(const [i,o,f] of [['sArr','oArr',v=>v+' s'],['sPur','oPur',v=>v+' s'],['sSeal','oSeal',v=>(+v).toFixed(1)+' s']]){const h=()=>$(o).textContent=f($(i).value);$(i).oninput=h;h()}
+{let v=null;try{v=localStorage.getItem('afpView')}catch(e){}if(v&&vb.some(b=>b.dataset.v===v))setView(v);else if(innerWidth<600){view='plan';vb.forEach(x=>x.classList.toggle('on',x.dataset.v==='plan'))}}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',cols);
+new MutationObserver(cols).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+restart();document.fonts&&document.fonts.ready.then(cols);
+let last=performance.now();
+function frame(now){const real=Math.min(.1,(now-last)/1000);last=now;
+ if(S.run){let dt=real*S.speed;while(dt>0){const h=Math.min(dt,.05);S.t+=h;update(h);dt-=h}if(S.dbl>0)S.dbl-=real}
+ draw();if((uiT+=real)>.15){ui();uiT=0}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
