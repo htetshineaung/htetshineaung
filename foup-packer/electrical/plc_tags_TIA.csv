@@ -3,13 +3,13 @@ IN_Present;IO_CPU 12;Bool;%I0.0;Input LP: carrier present
 IN_Placed1;IO_CPU 12;Bool;%I0.1;Input LP: placement pin 1
 IN_Placed2;IO_CPU 12;Bool;%I0.2;Input LP: placement pin 2
 IN_Placed3;IO_CPU 12;Bool;%I0.3;Input LP: placement pin 3
-MAG_PE_Present;IO_CPU 12;Bool;%I0.4;PE (inner) bag magazine: bags present
-MAG_PE_Low;IO_CPU 12;Bool;%I0.5;PE bag magazine low (<5)
+DRW_PE_InPlace;IO_CPU 12;Bool;%I0.4;PE drawer fully home (slide end)
+MAG_PE_Low;IO_CPU 12;Bool;%I0.5;PE stack low (<5 bags, follower)
 HEAD_ALU_Detect;IO_CPU 12;Bool;%I0.6;Bag head: ALU bag mouth detected
 WELL_CarrierIn;IO_CPU 12;Bool;%I0.7;Bag well: carrier on lift platform
-PUSH_Retracted;IO_CPU 12;Bool;%I1.0;Pusher retracted
-PUSH_Extended;IO_CPU 12;Bool;%I1.1;Pusher extended
-OUT_Entry;IO_CPU 12;Bool;%I1.2;Output LP: pack entering (rear zone)
+Z0_PackOnDeck;IO_CPU 12;Bool;%I1.0;Roller-top lift: pack on deck
+Z0_PackAtExit;IO_CPU 12;Bool;%I1.1;Roller-top lift: pack at -Y exit edge
+OUT_Z2_Mid;IO_CPU 12;Bool;%I1.2;Output port zone 2: pack mid-zone (approach slow-down)
 OUT_Seated;IO_CPU 12;Bool;%I1.3;Output LP: pack seated at front stopper
 SEAL_JawOpen;IO_CPU 12;Bool;%I1.4;Sealer jaws open
 SEAL_JawClosed;IO_CPU 12;Bool;%I1.5;Sealer jaws closed
@@ -31,22 +31,22 @@ CDA_PressOK;IO_SM1221;Bool;%I3.6;CDA pressure >= 0.45 MPa
 N2_PressOK;IO_SM1221;Bool;%I3.7;N2 pressure >= 0.15 MPa
 SAF_OK;IO_SM1221;Bool;%I4.0;Safety controller: all safety OK (status)
 SAF_DoorsLocked;IO_SM1221;Bool;%I4.1;Service doors closed & locked
-SAF_InCurtainClear;IO_SM1221;Bool;%I4.2;Input LP light curtain clear
+SAF_InShutterSafe;IO_SM1221;Bool;%I4.2;Input port shutter closed & locked (safe)
 PB_Start;IO_SM1221;Bool;%I4.3;Push button START (green, lit)
 PB_Stop;IO_SM1221;Bool;%I4.4;Push button STOP (NC)
 PB_Reset;IO_SM1221;Bool;%I4.5;Push button RESET (blue, lit)
 SW_Auto;IO_SM1221;Bool;%I4.6;Mode selector AUTO
 SW_Manual;IO_SM1221;Bool;%I4.7;Mode selector MANUAL
-OUT_M1_Err;IO_SM1221;Bool;%I5.0;Output LP MDR 1 error
-OUT_M2_Err;IO_SM1221;Bool;%I5.1;Output LP MDR 2 error
+OUT_M1_Err;IO_SM1221;Bool;%I5.0;Output MDR zone 1 (inside) error
+OUT_M2_Err;IO_SM1221;Bool;%I5.1;Output MDR zone 2 (port) error
 FFU1_Alarm;IO_SM1221;Bool;%I5.2;FFU 1 alarm (NC)
 FFU2_Alarm;IO_SM1221;Bool;%I5.3;FFU 2 alarm (NC)
 CAB_TempOK;IO_SM1221;Bool;%I5.4;Cabinet thermostat OK
 PSU_DCOK;IO_SM1221;Bool;%I5.5;24V PSUs DC-OK + CBM no trip
-SAF_OutCurtainClear;IO_SM1221;Bool;%I5.6;Output LP light curtain clear
+SAF_OutShutterSafe;IO_SM1221;Bool;%I5.6;Output port shutter closed & locked (safe)
 KEY_AMHS_Auto;IO_SM1221;Bool;%I5.7;Port access key: AMHS (E84) auto / manual
-MAG_ALU_Present;IO_SM1221;Bool;%I6.0;ALU (outer) bag magazine: bags present
-MAG_ALU_Low;IO_SM1221;Bool;%I6.1;ALU bag magazine low (<5)
+DRW_ALU_InPlace;IO_SM1221;Bool;%I6.0;ALU drawer fully home (slide end)
+MAG_ALU_Low;IO_SM1221;Bool;%I6.1;ALU stack low (<5 bags, follower)
 HEAD_PE_Detect;IO_SM1221;Bool;%I6.2;Bag head: PE bag mouth detected
 PE_CupVacOK;IO_SM1221;Bool;%I6.3;PE opener cups vacuum OK
 PEO_Retracted;IO_SM1221;Bool;%I6.4;PE openers retracted
@@ -77,6 +77,46 @@ OUT_E84_BUSY;IO_SM1221;Bool;%I9.4;Output LP E84 BUSY
 OUT_E84_COMPT;IO_SM1221;Bool;%I9.5;Output LP E84 COMPT
 OUT_E84_CONT;IO_SM1221;Bool;%I9.6;Output LP E84 CONT
 OUT_E84_Link;IO_SM1221;Bool;%I9.7;Output LP PIO link OK (GO signal)
+IN_ShutterOpen;IO_SM1221;Bool;%I10.0;Input port shutter fully open
+IN_ShutterClosed;IO_SM1221;Bool;%I10.1;Input port shutter closed
+IN_TunnelClear;IO_SM1221;Bool;%I10.2;Input tunnel through-beam clear
+IN_StageOut;IO_SM1221;Bool;%I10.3;Input stage at OUTER (port) position
+IN_StageIn;IO_SM1221;Bool;%I10.4;Input stage at INNER (pick) position
+OUT_ShutterOpen;IO_SM1221;Bool;%I10.5;Output port shutter fully open
+OUT_ShutterClosed;IO_SM1221;Bool;%I10.6;Output port shutter closed
+OUT_TunnelClear;IO_SM1221;Bool;%I10.7;Output tunnel through-beam clear
+OUT_Z1_Entry;IO_SM1221;Bool;%I11.0;Output zone 1 entry (pack on zone 1)
+OUT_Z1_End;IO_SM1221;Bool;%I11.1;Output zone 1 end (pack at shutter)
+OUT_Z2_Entry;IO_SM1221;Bool;%I11.2;Output zone 2 entry (pack leaving tunnel)
+IN_ClampHook;IO_SM1221;Bool;%I11.3;Input stage carrier clamp locked
+IN_PortEStop;IO_SM1221;Bool;%I11.4;Input port E-stop not pressed (status)
+OUT_PortEStop;IO_SM1221;Bool;%I11.5;Output port E-stop not pressed (status)
+SPARE_I116;IO_SM1221;Bool;%I11.6;spare
+SPARE_I117;IO_SM1221;Bool;%I11.7;spare
+DRW_PE_Closed;IO_ET 200;Bool;%I20.0;PE refill drawer closed & locked
+DRW_ALU_Closed;IO_ET 200;Bool;%I20.1;ALU refill drawer closed & locked
+DRW_PE_Request;IO_ET 200;Bool;%I20.2;PE drawer refill request button
+DRW_ALU_Request;IO_ET 200;Bool;%I20.3;ALU drawer refill request button
+MAG_PE_Empty;IO_ET 200;Bool;%I20.4;PE stack empty (follower at face)
+MAG_ALU_Empty;IO_ET 200;Bool;%I20.5;ALU stack empty (follower at face)
+EOAT_BagPresent;IO_ET 200;Bool;%I20.6;Octopus gripper: bag on cups
+EOAT_DoubleBag;IO_ET 200;Bool;%I20.7;Octopus gripper: two bags picked
+EOAT_CarrierPresent;IO_ET 200;Bool;%I21.0;EOAT hooks: FOUP flange present
+Z0_MDR_Err;IO_ET 200;Bool;%I21.1;Roller-top lift MDR error
+SEAL_PressOK;IO_ET 200;Bool;%I21.2;Sealer jaw pressure OK
+N2_FlowOK;IO_ET 200;Bool;%I21.3;N2 flow in range (switch out)
+MAG_PE_Present;IO_ET 200;Bool;%I21.4;PE bags present at face (fibre)
+MAG_ALU_Present;IO_ET 200;Bool;%I21.5;ALU bags present at face (fibre)
+LIFT_DeckClear;IO_ET 200;Bool;%I21.6;Lift deck path clear above well
+SPARE_I217;IO_ET 200;Bool;%I21.7;spare
+DRW_PE_Unlock;IO_ET 200;Bool;%Q20.0;PE drawer solenoid unlock
+DRW_ALU_Unlock;IO_ET 200;Bool;%Q20.1;ALU drawer solenoid unlock
+DRW_PE_LED_Refill;IO_ET 200;Bool;%Q20.2;PE drawer andon: REFILL (amber)
+DRW_ALU_LED_Refill;IO_ET 200;Bool;%Q20.3;ALU drawer andon: REFILL (amber)
+DRW_PE_LED_Open;IO_ET 200;Bool;%Q20.4;PE drawer andon: OK TO OPEN (green)
+DRW_ALU_LED_Open;IO_ET 200;Bool;%Q20.5;ALU drawer andon: OK TO OPEN (green)
+Z0_Run;IO_ET 200;Bool;%Q20.6;Roller-top lift MDR run
+Z0_Dir;IO_ET 200;Bool;%Q20.7;Roller-top lift MDR direction
 TWR_Red;IO_CPU 12;Bool;%Q0.0;Signal tower red
 TWR_Amber;IO_CPU 12;Bool;%Q0.1;Signal tower amber
 TWR_Green;IO_CPU 12;Bool;%Q0.2;Signal tower green
@@ -87,10 +127,10 @@ ROPEX_Start;IO_CPU 12;Bool;%Q0.6;ROPEX START (heat impulse)
 ROPEX_Reset;IO_CPU 12;Bool;%Q0.7;ROPEX RESET
 DOOR_LockReq;IO_CPU 12;Bool;%Q1.0;Request guard locking (AZM201)
 ION_On;IO_CPU 12;Bool;%Q1.1;Ionizer ON
-OUT_M1_Run;IO_SM1222;Bool;%Q2.0;Output LP MDR 1 run
-OUT_M1_Dir;IO_SM1222;Bool;%Q2.1;Output LP MDR 1 direction
-OUT_M2_Run;IO_SM1222;Bool;%Q2.2;Output LP MDR 2 run
-OUT_M2_Dir;IO_SM1222;Bool;%Q2.3;Output LP MDR 2 direction
+OUT_M1_Run;IO_SM1222;Bool;%Q2.0;Output MDR zone 1 (inside) run
+OUT_M1_Dir;IO_SM1222;Bool;%Q2.1;Output MDR zone 1 direction
+OUT_M2_Run;IO_SM1222;Bool;%Q2.2;Output MDR zone 2 (port) run
+OUT_M2_Dir;IO_SM1222;Bool;%Q2.3;Output MDR zone 2 direction
 LBL_Start;IO_SM1222;Bool;%Q2.4;Label print & apply start
 LBL_Reset;IO_SM1222;Bool;%Q2.5;Label applicator reset
 IN_LED_Load;IO_SM1222;Bool;%Q2.6;Input LP LED: READY TO LOAD
@@ -133,12 +173,12 @@ Y_Clamp_Close;IO_SMC EX;Bool;%Q100.6;ALU gather clamp close
 Y_Clamp_Open;IO_SMC EX;Bool;%Q100.7;ALU gather clamp open
 Y_Noz_Ext;IO_SMC EX;Bool;%Q101.0;Nozzle extend
 Y_Noz_Ret;IO_SMC EX;Bool;%Q101.1;Nozzle retract
-Y_NozVac;IO_SMC EX;Bool;%Q101.2;Nozzle vacuum (ZH13 ejector)
+Y_NozVac;IO_SMC EX;Bool;%Q101.2;Snorkel vacuum (Piab P6010 multistage ejector)
 Y_NozN2;IO_SMC EX;Bool;%Q101.3;Nozzle N2 purge
 Y_Jaw_Close;IO_SMC EX;Bool;%Q101.4;Sealer jaws close
 Y_Jaw_Open;IO_SMC EX;Bool;%Q101.5;Sealer jaws open
-Y_Push_Ext;IO_SMC EX;Bool;%Q101.6;Pusher extend
-Y_Push_Ret;IO_SMC EX;Bool;%Q101.7;Pusher retract
+Y_SealCool;IO_SMC EX;Bool;%Q101.6;Sealer jaw cooling air
+Y_NozBlow;IO_SMC EX;Bool;%Q101.7;Snorkel filter blow-off (clean pulse)
 Y_PEO_Ext;IO_SMC EX;Bool;%Q102.0;PE openers extend (open mouth)
 Y_PEO_Ret;IO_SMC EX;Bool;%Q102.1;PE openers retract
 Y_PECupVac;IO_SMC EX;Bool;%Q102.2;PE opener cups vacuum (ZK2)
@@ -151,18 +191,47 @@ Y_HD_Down;IO_SMC EX;Bool;%Q103.0;PE hold-down plate down
 Y_HD_Up;IO_SMC EX;Bool;%Q103.1;PE hold-down plate up
 Y_OutStop_Up;IO_SMC EX;Bool;%Q103.2;Output LP stopper up
 Y_OutStop_Down;IO_SMC EX;Bool;%Q103.3;Output LP stopper down
+Y_InShutter_Open;IO_SMC EX;Bool;%Q103.4;Input port shutter open (up)
+Y_InShutter_Close;IO_SMC EX;Bool;%Q103.5;Input port shutter close (down)
+Y_OutShutter_Open;IO_SMC EX;Bool;%Q103.6;Output port shutter open (up)
+Y_OutShutter_Close;IO_SMC EX;Bool;%Q103.7;Output port shutter close (down)
 R_Enable;Robot_IF;Bool;%Q200.0;PLC->Robot: enable / UOP *IMSTP,*HOLD,*SFSPD
 R_Start;Robot_IF;Bool;%Q200.1;PLC->Robot: cycle start (rising edge)
 R_Reset;Robot_IF;Bool;%Q200.2;PLC->Robot: fault reset
 R_Pause;Robot_IF;Bool;%Q200.3;PLC->Robot: hold
-R_E84Lock;Robot_IF;Bool;%Q200.4;PLC->Robot: input LP E84 hand-off active, do NOT enter LP zone
+R_ShuttleLock;Robot_IF;Bool;%Q200.4;PLC->Robot: shuttle moving / not at INNER, do NOT enter pick zone
 R_JobNo;Robot_IF;Byte;%QB201;PLC->Robot: job (1 ALU bag, 2 PE bag, 3 home, 5 carrier into PE)
 R_Ready;Robot_IF;Bool;%I200.0;Robot->PLC: ready for job (CMDENBL)
 R_Busy;Robot_IF;Bool;%I200.1;Robot->PLC: job running
 R_JobDone;Robot_IF;Bool;%I200.2;Robot->PLC: job done (echo in IB201)
 R_AtHome;Robot_IF;Bool;%I200.3;Robot->PLC: at home position (DCS ref pos)
-R_InLPZone;Robot_IF;Bool;%I200.4;Robot->PLC: TCP in input-LP zone
+R_InLPZone;Robot_IF;Bool;%I200.4;Robot->PLC: TCP in input pick zone (inside, above shuttle)
 R_InWellZone;Robot_IF;Bool;%I200.5;Robot->PLC: TCP in bag-head zone
 R_GripClosed;Robot_IF;Bool;%I200.6;Robot->PLC: gripper closed & carrier detected
 R_Alarm;Robot_IF;Bool;%I200.7;Robot->PLC: robot fault
 R_JobEcho;Robot_IF;Byte;%IB201;Robot->PLC: finished job number
+R_VacA_Req;Robot_IF;Bool;%I202.0;Robot->PLC: octopus zone A suction ON
+R_VacB_Req;Robot_IF;Bool;%I202.1;Robot->PLC: octopus zone B suction ON
+R_Blow_Req;Robot_IF;Bool;%I202.2;Robot->PLC: octopus blow-off (release bag)
+R_VacA_OK;Robot_IF;Bool;%Q202.0;PLC->Robot: zone A vacuum >= threshold
+R_VacB_OK;Robot_IF;Bool;%Q202.1;PLC->Robot: zone B vacuum >= threshold
+R_BagOK;Robot_IF;Bool;%Q202.2;PLC->Robot: one bag on cups (present, not double)
+R_DrawerOK;Robot_IF;Bool;%Q202.3;PLC->Robot: both drawers closed+locked (aisle may be entered)
+EOAT_VacA_kPa;IOLink_EOAT;Int;%IW30;SCPSi zone A (4 inner/mouth cups): vacuum x0.1 kPa
+EOAT_VacA_Status;IOLink_EOAT;Byte;%IB32;SCPSi zone A: bit0 part present (H2), bit1 leakage warning, bit2 condition monitor
+EOAT_VacB_kPa;IOLink_EOAT;Int;%IW34;SCPSi zone B (4 outer/body cups): vacuum x0.1 kPa
+EOAT_VacB_Status;IOLink_EOAT;Byte;%IB36;SCPSi zone B: status bits as zone A
+EOAT_VacA_Cmd;IOLink_EOAT;Byte;%QB30;SCPSi zone A: bit0 suction, bit1 blow-off
+EOAT_VacB_Cmd;IOLink_EOAT;Byte;%QB31;SCPSi zone B: bit0 suction, bit1 blow-off
+SH_SVON;Shuttle_IF;Bool;%Q210.0;PLC->JXCP1: servo ON
+SH_Drive;Shuttle_IF;Bool;%Q210.1;PLC->JXCP1: DRIVE (start step data)
+SH_Reset;Shuttle_IF;Bool;%Q210.2;PLC->JXCP1: alarm reset
+SH_Setup;Shuttle_IF;Bool;%Q210.3;PLC->JXCP1: return to origin
+SH_Hold;Shuttle_IF;Bool;%Q210.4;PLC->JXCP1: HOLD
+SH_StepNo;Shuttle_IF;Byte;%QB211;PLC->JXCP1: step no. 0 = OUTER (port), 1 = INNER (pick)
+SH_Ready;Shuttle_IF;Bool;%I210.0;JXCP1->PLC: SVRE servo ready
+SH_Busy;Shuttle_IF;Bool;%I210.1;JXCP1->PLC: BUSY moving
+SH_InPos;Shuttle_IF;Bool;%I210.2;JXCP1->PLC: INP in position
+SH_SetonDone;Shuttle_IF;Bool;%I210.3;JXCP1->PLC: SETON origin done
+SH_Alarm;Shuttle_IF;Bool;%I210.4;JXCP1->PLC: ALARM (active)
+SH_StepEcho;Shuttle_IF;Byte;%IB211;JXCP1->PLC: OUT step echo

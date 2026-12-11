@@ -217,6 +217,7 @@ class SimPLC(_Base):
     # step: (duration s at speed 1, text, events pushed when the step ends)
     SEQ = [
         (25, 1.0, "Reading carrier ID", [1002]),
+        (28, 2.5, "Shuttle in: carrier through shutter tunnel", []),
         (30, 4.0, "Robot: ALU bag to head", []),
         (32, 1.5, "Open ALU mouth", [1011]),
         (34, 4.0, "Robot: PE bag into ALU bag", []),
@@ -233,10 +234,10 @@ class SimPLC(_Base):
         (80, 1.5, "Lift to label (back plate)", []),
         (82, 4.0, "Print & apply label", [1040]),
         (84, 1.0, "Verify barcode", [1041]),
-        (86, 0.5, "Wait output LP free", []),
-        (88, 2.0, "Lift to 900 mm", []),
-        (90, 3.0, "Push to output LP", []),
-        (92, 2.0, "Seat at stopper", [1050]),
+        (86, 0.5, "Wait output zone 1 free", []),
+        (88, 2.0, "Lift to 900 mm (deck rollers flush with zone 1)", []),
+        (90, 3.0, "Roller-top lift drives pack out to zone 1", []),
+        (91, 3.0, "Zone 1 -> shutter -> zone 2 port (background transfer)", [1050]),
         (94, 2.0, "Reset well", []),
     ]
 
@@ -428,7 +429,7 @@ class SimPLC(_Base):
                 while get_bit(self.db, O_FLAGS, 1):
                     self._sleep(0.5)
             self._sleep(dur)
-            if step == 92:
+            if step == 91:
                 self._set(out_pack=True, out_port=3)
             self._set(evt=evts)
         with self._lock:

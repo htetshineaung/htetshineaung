@@ -36,13 +36,13 @@ IO = [
     ("%I0.1", "IN_Placed1", "Input LP: placement pin 1", "-B102", "Omron EE-SX672P slot sensor", "DI PNP"),
     ("%I0.2", "IN_Placed2", "Input LP: placement pin 2", "-B103", "Omron EE-SX672P slot sensor", "DI PNP"),
     ("%I0.3", "IN_Placed3", "Input LP: placement pin 3", "-B104", "Omron EE-SX672P slot sensor", "DI PNP"),
-    ("%I0.4", "MAG_PE_Present", "PE (inner) bag magazine: bags present", "-B201", "Keyence PZ-G51P", "DI PNP"),
-    ("%I0.5", "MAG_PE_Low", "PE bag magazine low (<5)", "-B202", "Keyence PZ-G51P", "DI PNP"),
+    ("%I0.4", "DRW_PE_InPlace", "PE drawer fully home (slide end)", "-B201", "Omron E2E-X5E1", "DI PNP"),
+    ("%I0.5", "MAG_PE_Low", "PE stack low (<5 bags, follower)", "-B202", "Omron E2E-X5E1", "DI PNP"),
     ("%I0.6", "HEAD_ALU_Detect", "Bag head: ALU bag mouth detected", "-B301", "Keyence FS-N41P + FU-35FA", "DI PNP"),
     ("%I0.7", "WELL_CarrierIn", "Bag well: carrier on lift platform", "-B302", "Omron E3Z-LS81", "DI PNP"),
-    ("%I1.0", "PUSH_Retracted", "Pusher retracted", "-B501", "SMC D-M9PL (on CY3B)", "DI PNP"),
-    ("%I1.1", "PUSH_Extended", "Pusher extended", "-B502", "SMC D-M9PL (on CY3B)", "DI PNP"),
-    ("%I1.2", "OUT_Entry", "Output LP: pack entering (rear zone)", "-B601", "Omron E3Z-R61 retro", "DI PNP"),
+    ("%I1.0", "Z0_PackOnDeck", "Roller-top lift: pack on deck", "-B501", "Omron E3Z-LS81", "DI PNP"),
+    ("%I1.1", "Z0_PackAtExit", "Roller-top lift: pack at -Y exit edge", "-B502", "Omron E3Z-R61 retro", "DI PNP"),
+    ("%I1.2", "OUT_Z2_Mid", "Output port zone 2: pack mid-zone (approach slow-down)", "-B601", "Omron E3Z-R61 retro", "DI PNP"),
     ("%I1.3", "OUT_Seated", "Output LP: pack seated at front stopper", "-B602", "Omron E3Z-R61 retro", "DI PNP"),
     ("%I1.4", "SEAL_JawOpen", "Sealer jaws open", "-B401", "SMC D-M9PL", "DI PNP"),
     ("%I1.5", "SEAL_JawClosed", "Sealer jaws closed", "-B402", "SMC D-M9PL", "DI PNP"),
@@ -66,23 +66,23 @@ IO = [
     # ---- SM1221 DI16 (-A3) slot 3
     ("%I4.0", "SAF_OK", "Safety controller: all safety OK (status)", "-K10", "Pilz PNOZmulti 2 status", "DI"),
     ("%I4.1", "SAF_DoorsLocked", "Service doors closed & locked", "-K10", "PNOZmulti status", "DI"),
-    ("%I4.2", "SAF_InCurtainClear", "Input LP light curtain clear", "-K10", "PNOZmulti status", "DI"),
+    ("%I4.2", "SAF_InShutterSafe", "Input port shutter closed & locked (safe)", "-K10", "PNOZmulti status (BNS260 -B13)", "DI"),
     ("%I4.3", "PB_Start", "Push button START (green, lit)", "-S11", "Schneider XB5AW33B5", "DI"),
     ("%I4.4", "PB_Stop", "Push button STOP (NC)", "-S12", "Schneider XB5AA42", "DI"),
     ("%I4.5", "PB_Reset", "Push button RESET (blue, lit)", "-S13", "Schneider XB5AW36B5", "DI"),
     ("%I4.6", "SW_Auto", "Mode selector AUTO", "-S14", "Schneider XB5AG03 key 3-pos", "DI"),
     ("%I4.7", "SW_Manual", "Mode selector MANUAL", "-S14", "Schneider XB5AG03 key 3-pos", "DI"),
-    ("%I5.0", "OUT_M1_Err", "Output LP MDR 1 error", "-A51", "Interroll DriveControl 20", "DI"),
-    ("%I5.1", "OUT_M2_Err", "Output LP MDR 2 error", "-A52", "Interroll DriveControl 20", "DI"),
+    ("%I5.0", "OUT_M1_Err", "Output MDR zone 1 (inside) error", "-A51", "Interroll DriveControl 20", "DI"),
+    ("%I5.1", "OUT_M2_Err", "Output MDR zone 2 (port) error", "-A52", "Interroll DriveControl 20", "DI"),
     ("%I5.2", "FFU1_Alarm", "FFU 1 alarm (NC)", "-M71", "FFU EC fan alarm relay", "DI"),
     ("%I5.3", "FFU2_Alarm", "FFU 2 alarm (NC)", "-M72", "FFU EC fan alarm relay", "DI"),
     ("%I5.4", "CAB_TempOK", "Cabinet thermostat OK", "-B81", "Rittal SK 3110 thermostat", "DI"),
     ("%I5.5", "PSU_DCOK", "24V PSUs DC-OK + CBM no trip", "-T1/-F20", "MEAN WELL DR-UPS / Phoenix CBM", "DI"),
-    ("%I5.6", "SAF_OutCurtainClear", "Output LP light curtain clear", "-K10", "PNOZmulti status", "DI"),
+    ("%I5.6", "SAF_OutShutterSafe", "Output port shutter closed & locked (safe)", "-K10", "PNOZmulti status (BNS260 -B14)", "DI"),
     ("%I5.7", "KEY_AMHS_Auto", "Port access key: AMHS (E84) auto / manual", "-S15", "Schneider XB5AG21 key", "DI"),
     # ---- SM1221 DI16 (-A6) slot 6 : PE fold, magazines, output LP
-    ("%I6.0", "MAG_ALU_Present", "ALU (outer) bag magazine: bags present", "-B203", "Keyence PZ-G51P", "DI PNP"),
-    ("%I6.1", "MAG_ALU_Low", "ALU bag magazine low (<5)", "-B204", "Keyence PZ-G51P", "DI PNP"),
+    ("%I6.0", "DRW_ALU_InPlace", "ALU drawer fully home (slide end)", "-B203", "Omron E2E-X5E1", "DI PNP"),
+    ("%I6.1", "MAG_ALU_Low", "ALU stack low (<5 bags, follower)", "-B204", "Omron E2E-X5E1", "DI PNP"),
     ("%I6.2", "HEAD_PE_Detect", "Bag head: PE bag mouth detected", "-B310", "Keyence FS-N41P + FU-35FA", "DI PNP"),
     ("%I6.3", "PE_CupVacOK", "PE opener cups vacuum OK", "-B311", "SMC ZSE20B-N", "DI PNP"),
     ("%I6.4", "PEO_Retracted", "PE openers retracted", "-B312", "SMC D-M9PL (MXQ8)", "DI PNP"),
@@ -114,6 +114,48 @@ IO = [
     ("%I9.5", "OUT_E84_COMPT", "Output LP E84 COMPT", "-A85", "Hokuyo DMS", "DI E84"),
     ("%I9.6", "OUT_E84_CONT", "Output LP E84 CONT", "-A85", "Hokuyo DMS", "DI E84"),
     ("%I9.7", "OUT_E84_Link", "Output LP PIO link OK (GO signal)", "-A85", "Hokuyo DMS GO", "DI E84"),
+    # ---- SM1221 DI16 (-A9) slot 9 : Rev C port shutters, tunnels, output zones
+    ("%I10.0", "IN_ShutterOpen", "Input port shutter fully open", "-B701", "SMC D-M9PL (MY1H25)", "DI PNP"),
+    ("%I10.1", "IN_ShutterClosed", "Input port shutter closed", "-B702", "SMC D-M9PL (MY1H25)", "DI PNP"),
+    ("%I10.2", "IN_TunnelClear", "Input tunnel through-beam clear", "-B703", "Omron E3Z-T61 pair", "DI PNP"),
+    ("%I10.3", "IN_StageOut", "Input stage at OUTER (port) position", "-B704", "SMC LEFS40 auto switch", "DI PNP"),
+    ("%I10.4", "IN_StageIn", "Input stage at INNER (pick) position", "-B705", "SMC LEFS40 auto switch", "DI PNP"),
+    ("%I10.5", "OUT_ShutterOpen", "Output port shutter fully open", "-B711", "SMC D-M9PL (MY1H25)", "DI PNP"),
+    ("%I10.6", "OUT_ShutterClosed", "Output port shutter closed", "-B712", "SMC D-M9PL (MY1H25)", "DI PNP"),
+    ("%I10.7", "OUT_TunnelClear", "Output tunnel through-beam clear", "-B713", "Omron E3Z-T61 pair", "DI PNP"),
+    ("%I11.0", "OUT_Z1_Entry", "Output zone 1 entry (pack on zone 1)", "-B605", "Omron E3Z-R61", "DI PNP"),
+    ("%I11.1", "OUT_Z1_End", "Output zone 1 end (pack at shutter)", "-B606", "Omron E3Z-R61", "DI PNP"),
+    ("%I11.2", "OUT_Z2_Entry", "Output zone 2 entry (pack leaving tunnel)", "-B607", "Omron E3Z-R61", "DI PNP"),
+    ("%I11.3", "IN_ClampHook", "Input stage carrier clamp locked", "-B706", "SMC D-M9PL", "DI PNP"),
+    ("%I11.4", "IN_PortEStop", "Input port E-stop not pressed (status)", "-K10", "PNOZmulti status", "DI"),
+    ("%I11.5", "OUT_PortEStop", "Output port E-stop not pressed (status)", "-K10", "PNOZmulti status", "DI"),
+    ("%I11.6", "SPARE_I116", "spare", "", "", "DI"),
+    ("%I11.7", "SPARE_I117", "spare", "", "", "DI"),
+    # ---- ET 200SP remote station (-A40, PROFINET) near the drawers / bag head: drawers, EOAT, exit, sealing
+    ("%I20.0", "DRW_PE_Closed", "PE refill drawer closed & locked", "-B801", "Schmersal AZM40 (status)", "DI PNP"),
+    ("%I20.1", "DRW_ALU_Closed", "ALU refill drawer closed & locked", "-B802", "Schmersal AZM40 (status)", "DI PNP"),
+    ("%I20.2", "DRW_PE_Request", "PE drawer refill request button", "-S801", "Schneider XB5AW (lit)", "DI"),
+    ("%I20.3", "DRW_ALU_Request", "ALU drawer refill request button", "-S802", "Schneider XB5AW (lit)", "DI"),
+    ("%I20.4", "MAG_PE_Empty", "PE stack empty (follower at face)", "-B803", "Omron E2E-X5E1", "DI PNP"),
+    ("%I20.5", "MAG_ALU_Empty", "ALU stack empty (follower at face)", "-B804", "Omron E2E-X5E1", "DI PNP"),
+    ("%I20.6", "EOAT_BagPresent", "Octopus gripper: bag on cups", "-B805", "Keyence FS-N41P + FU-35FA", "DI PNP"),
+    ("%I20.7", "EOAT_DoubleBag", "Octopus gripper: two bags picked", "-B806", "ultrasonic double-sheet (P+F UDC)", "DI PNP"),
+    ("%I21.0", "EOAT_CarrierPresent", "EOAT hooks: FOUP flange present", "-B807", "Omron E2E-X3D1", "DI PNP"),
+    ("%I21.1", "Z0_MDR_Err", "Roller-top lift MDR error", "-A53", "Interroll DriveControl 20", "DI"),
+    ("%I21.2", "SEAL_PressOK", "Sealer jaw pressure OK", "-B407", "SMC ISE20", "DI PNP"),
+    ("%I21.3", "N2_FlowOK", "N2 flow in range (switch out)", "-B406", "SMC PFMB7201 OUT1", "DI PNP"),
+    ("%I21.4", "MAG_PE_Present", "PE bags present at face (fibre)", "-B201", "Keyence FU-77 + FS-N41P", "DI PNP"),
+    ("%I21.5", "MAG_ALU_Present", "ALU bags present at face (fibre)", "-B203", "Keyence FU-77 + FS-N41P", "DI PNP"),
+    ("%I21.6", "LIFT_DeckClear", "Lift deck path clear above well", "-B808", "Omron E3Z-T61", "DI PNP"),
+    ("%I21.7", "SPARE_I217", "spare", "", "", "DI"),
+    ("%Q20.0", "DRW_PE_Unlock", "PE drawer solenoid unlock", "-B801", "AZM40 lock input", "DQ"),
+    ("%Q20.1", "DRW_ALU_Unlock", "ALU drawer solenoid unlock", "-B802", "AZM40 lock input", "DQ"),
+    ("%Q20.2", "DRW_PE_LED_Refill", "PE drawer andon: REFILL (amber)", "-P801", "Patlite LED bar", "DQ"),
+    ("%Q20.3", "DRW_ALU_LED_Refill", "ALU drawer andon: REFILL (amber)", "-P802", "Patlite LED bar", "DQ"),
+    ("%Q20.4", "DRW_PE_LED_Open", "PE drawer andon: OK TO OPEN (green)", "-P801", "Patlite LED bar", "DQ"),
+    ("%Q20.5", "DRW_ALU_LED_Open", "ALU drawer andon: OK TO OPEN (green)", "-P802", "Patlite LED bar", "DQ"),
+    ("%Q20.6", "Z0_Run", "Roller-top lift MDR run", "-A53", "DriveControl 20 START", "DQ"),
+    ("%Q20.7", "Z0_Dir", "Roller-top lift MDR direction", "-A53", "DriveControl 20 DIR", "DQ"),
     # ---- CPU onboard DQ (-A1)
     ("%Q0.0", "TWR_Red", "Signal tower red", "-P1", "Patlite LR6-302WJBW", "DQ"),
     ("%Q0.1", "TWR_Amber", "Signal tower amber", "-P1", "Patlite LR6", "DQ"),
@@ -126,10 +168,10 @@ IO = [
     ("%Q1.0", "DOOR_LockReq", "Request guard locking (AZM201)", "-K10", "PNOZmulti input (lock request)", "DQ"),
     ("%Q1.1", "ION_On", "Ionizer ON", "-A73", "SMC IZS42", "DQ"),
     # ---- SM1222 DQ16 (-A4) slot 4
-    ("%Q2.0", "OUT_M1_Run", "Output LP MDR 1 run", "-A51", "DriveControl 20 START", "DQ"),
-    ("%Q2.1", "OUT_M1_Dir", "Output LP MDR 1 direction", "-A51", "DriveControl 20 DIR", "DQ"),
-    ("%Q2.2", "OUT_M2_Run", "Output LP MDR 2 run", "-A52", "DriveControl 20 START", "DQ"),
-    ("%Q2.3", "OUT_M2_Dir", "Output LP MDR 2 direction", "-A52", "DriveControl 20 DIR", "DQ"),
+    ("%Q2.0", "OUT_M1_Run", "Output MDR zone 1 (inside) run", "-A51", "DriveControl 20 START", "DQ"),
+    ("%Q2.1", "OUT_M1_Dir", "Output MDR zone 1 direction", "-A51", "DriveControl 20 DIR", "DQ"),
+    ("%Q2.2", "OUT_M2_Run", "Output MDR zone 2 (port) run", "-A52", "DriveControl 20 START", "DQ"),
+    ("%Q2.3", "OUT_M2_Dir", "Output MDR zone 2 direction", "-A52", "DriveControl 20 DIR", "DQ"),
     ("%Q2.4", "LBL_Start", "Label print & apply start", "-A61", "applicator START", "DQ"),
     ("%Q2.5", "LBL_Reset", "Label applicator reset", "-A61", "applicator RESET", "DQ"),
     ("%Q2.6", "IN_LED_Load", "Input LP LED: READY TO LOAD", "-P21", "Patlite LED", "DQ"),
@@ -175,12 +217,12 @@ IO = [
     ("%Q100.7", "Y_Clamp_Open", "ALU gather clamp open", "-Y305", "SMC SY3220", "PN valve"),
     ("%Q101.0", "Y_Noz_Ext", "Nozzle extend", "-Y401", "SMC SY3220", "PN valve"),
     ("%Q101.1", "Y_Noz_Ret", "Nozzle retract", "-Y401", "SMC SY3220", "PN valve"),
-    ("%Q101.2", "Y_NozVac", "Nozzle vacuum (ZH13 ejector)", "-Y402", "SMC SY3120", "PN valve"),
+    ("%Q101.2", "Y_NozVac", "Snorkel vacuum (Piab P6010 multistage ejector)", "-Y402", "SMC SY3120", "PN valve"),
     ("%Q101.3", "Y_NozN2", "Nozzle N2 purge", "-Y403", "SMC VX2 clean 2-port (via relay)", "PN valve"),
     ("%Q101.4", "Y_Jaw_Close", "Sealer jaws close", "-Y404", "SMC SY3220", "PN valve"),
     ("%Q101.5", "Y_Jaw_Open", "Sealer jaws open", "-Y404", "SMC SY3220", "PN valve"),
-    ("%Q101.6", "Y_Push_Ext", "Pusher extend", "-Y501", "SMC SY3220", "PN valve"),
-    ("%Q101.7", "Y_Push_Ret", "Pusher retract", "-Y501", "SMC SY3220", "PN valve"),
+    ("%Q101.6", "Y_SealCool", "Sealer jaw cooling air", "-Y501", "SMC SY3120", "PN valve"),
+    ("%Q101.7", "Y_NozBlow", "Snorkel filter blow-off (clean pulse)", "-Y502", "SMC SY3120", "PN valve"),
     ("%Q102.0", "Y_PEO_Ext", "PE openers extend (open mouth)", "-Y306", "SMC SY3220", "PN valve"),
     ("%Q102.1", "Y_PEO_Ret", "PE openers retract", "-Y306", "SMC SY3220", "PN valve"),
     ("%Q102.2", "Y_PECupVac", "PE opener cups vacuum (ZK2)", "-Y307", "SMC SY3120", "PN valve"),
@@ -193,6 +235,10 @@ IO = [
     ("%Q103.1", "Y_HD_Up", "PE hold-down plate up", "-Y310", "SMC SY3220", "PN valve"),
     ("%Q103.2", "Y_OutStop_Up", "Output LP stopper up", "-Y601", "SMC SY3220", "PN valve"),
     ("%Q103.3", "Y_OutStop_Down", "Output LP stopper down", "-Y601", "SMC SY3220", "PN valve"),
+    ("%Q103.4", "Y_InShutter_Open", "Input port shutter open (up)", "-Y701", "SMC SY3320 (MY1H25)", "PN valve"),
+    ("%Q103.5", "Y_InShutter_Close", "Input port shutter close (down)", "-Y701", "SMC SY3320 (MY1H25)", "PN valve"),
+    ("%Q103.6", "Y_OutShutter_Open", "Output port shutter open (up)", "-Y702", "SMC SY3320 (MY1H25)", "PN valve"),
+    ("%Q103.7", "Y_OutShutter_Close", "Output port shutter close (down)", "-Y702", "SMC SY3320 (MY1H25)", "PN valve"),
 ]
 
 # robot handshake over PROFINET (FANUC R-30iB Mini Plus PROFINET I-device, 8 bytes each way)
@@ -201,24 +247,59 @@ ROBOT_IO = [
     ("%Q200.1", "R_Start", "PLC->Robot: cycle start (rising edge)"),
     ("%Q200.2", "R_Reset", "PLC->Robot: fault reset"),
     ("%Q200.3", "R_Pause", "PLC->Robot: hold"),
-    ("%Q200.4", "R_E84Lock", "PLC->Robot: input LP E84 hand-off active, do NOT enter LP zone"),
+    ("%Q200.4", "R_ShuttleLock", "PLC->Robot: shuttle moving / not at INNER, do NOT enter pick zone"),
     ("%QB201", "R_JobNo", "PLC->Robot: job (1 ALU bag, 2 PE bag, 3 home, 5 carrier into PE)"),
     ("%I200.0", "R_Ready", "Robot->PLC: ready for job (CMDENBL)"),
     ("%I200.1", "R_Busy", "Robot->PLC: job running"),
     ("%I200.2", "R_JobDone", "Robot->PLC: job done (echo in IB201)"),
     ("%I200.3", "R_AtHome", "Robot->PLC: at home position (DCS ref pos)"),
-    ("%I200.4", "R_InLPZone", "Robot->PLC: TCP in input-LP zone"),
+    ("%I200.4", "R_InLPZone", "Robot->PLC: TCP in input pick zone (inside, above shuttle)"),
     ("%I200.5", "R_InWellZone", "Robot->PLC: TCP in bag-head zone"),
     ("%I200.6", "R_GripClosed", "Robot->PLC: gripper closed & carrier detected"),
     ("%I200.7", "R_Alarm", "Robot->PLC: robot fault"),
     ("%IB201", "R_JobEcho", "Robot->PLC: finished job number"),
+    ("%I202.0", "R_VacA_Req", "Robot->PLC: octopus zone A suction ON"),
+    ("%I202.1", "R_VacB_Req", "Robot->PLC: octopus zone B suction ON"),
+    ("%I202.2", "R_Blow_Req", "Robot->PLC: octopus blow-off (release bag)"),
+    ("%Q202.0", "R_VacA_OK", "PLC->Robot: zone A vacuum >= threshold"),
+    ("%Q202.1", "R_VacB_OK", "PLC->Robot: zone B vacuum >= threshold"),
+    ("%Q202.2", "R_BagOK", "PLC->Robot: one bag on cups (present, not double)"),
+    ("%Q202.3", "R_DrawerOK", "PLC->Robot: both drawers closed+locked (aisle may be entered)"),
+]
+
+# IO-Link via ET 200SP CM 4xIO-Link (-A40.5): octopus gripper ejectors give vacuum level + diagnostics
+IOLINK_IO = [
+    ("%IW30", "EOAT_VacA_kPa", "SCPSi zone A (4 inner/mouth cups): vacuum x0.1 kPa"),
+    ("%IB32", "EOAT_VacA_Status", "SCPSi zone A: bit0 part present (H2), bit1 leakage warning, bit2 condition monitor"),
+    ("%IW34", "EOAT_VacB_kPa", "SCPSi zone B (4 outer/body cups): vacuum x0.1 kPa"),
+    ("%IB36", "EOAT_VacB_Status", "SCPSi zone B: status bits as zone A"),
+    ("%QB30", "EOAT_VacA_Cmd", "SCPSi zone A: bit0 suction, bit1 blow-off"),
+    ("%QB31", "EOAT_VacB_Cmd", "SCPSi zone B: bit0 suction, bit1 blow-off"),
+]
+
+# Rev C: input shuttle = SMC LEFS40 slider + JXCP1 step-motor controller (PROFINET, 4 bytes out / 4 bytes in, step-data mode)
+SHUTTLE_IO = [
+    ("%Q210.0", "SH_SVON", "PLC->JXCP1: servo ON"),
+    ("%Q210.1", "SH_Drive", "PLC->JXCP1: DRIVE (start step data)"),
+    ("%Q210.2", "SH_Reset", "PLC->JXCP1: alarm reset"),
+    ("%Q210.3", "SH_Setup", "PLC->JXCP1: return to origin"),
+    ("%Q210.4", "SH_Hold", "PLC->JXCP1: HOLD"),
+    ("%QB211", "SH_StepNo", "PLC->JXCP1: step no. 0 = OUTER (port), 1 = INNER (pick)"),
+    ("%I210.0", "SH_Ready", "JXCP1->PLC: SVRE servo ready"),
+    ("%I210.1", "SH_Busy", "JXCP1->PLC: BUSY moving"),
+    ("%I210.2", "SH_InPos", "JXCP1->PLC: INP in position"),
+    ("%I210.3", "SH_SetonDone", "JXCP1->PLC: SETON origin done"),
+    ("%I210.4", "SH_Alarm", "JXCP1->PLC: ALARM (active)"),
+    ("%IB211", "SH_StepEcho", "JXCP1->PLC: OUT step echo"),
 ]
 
 # terminal / wire numbering
 rows = []
 module_of = {}
 for addr, tag, desc, dev, part, sig in IO:
-    if addr.startswith("%I0") or addr.startswith("%I1."):
+    if addr.startswith("%I2") and len(addr.split(".")[0]) == 4 or addr.startswith("%Q2") and len(addr.split(".")[0]) == 4:
+        mod, slot = "-A40", "ET 200SP (-A40) DI16/DQ16 remote"
+    elif addr.startswith("%I0") or addr.startswith("%I1."):
         mod, slot = "-A1", "CPU 1215C onboard DI"
     elif addr.startswith("%I2") or addr.startswith("%I3"):
         mod, slot = "-A2", "SM1221 DI16 (slot 2)"
@@ -228,6 +309,8 @@ for addr, tag, desc, dev, part, sig in IO:
         mod, slot = "-A6", "SM1221 DI16 (slot 6)"
     elif addr.startswith("%I8") or addr.startswith("%I9"):
         mod, slot = "-A7", "SM1221 DI16 E84 (slot 7)"
+    elif addr.startswith("%I10") or addr.startswith("%I11"):
+        mod, slot = "-A9", "SM1221 DI16 (slot 9)"
     elif addr.startswith("%Q4") or addr.startswith("%Q5"):
         mod, slot = "-A8", "SM1222 DQ16 E84 (slot 8)"
     elif addr.startswith("%Q0") or addr.startswith("%Q1."):
@@ -257,6 +340,14 @@ with open(os.path.join(HERE, "io_map.csv"), "w", newline="") as f:
         w.writerow(dict(address=addr, tag=tag, description=desc, module="FANUC R-30iB Mini Plus PROFINET",
                         terminal="PN", wire_no="", device_tag="-A20", device_part="FANUC PROFINET option",
                         signal="PN robot"))
+    for addr, tag, desc in IOLINK_IO:
+        w.writerow(dict(address=addr, tag=tag, description=desc, module="ET 200SP CM 4xIO-Link (-A40.5)",
+                        terminal="IO-Link", wire_no="", device_tag="-A41/-A42", device_part="Schmalz SCPSi",
+                        signal="IO-Link"))
+    for addr, tag, desc in SHUTTLE_IO:
+        w.writerow(dict(address=addr, tag=tag, description=desc, module="SMC JXCP1 PROFINET",
+                        terminal="PN", wire_no="", device_tag="-A35", device_part="SMC JXCP1 + LEFS40",
+                        signal="PN shuttle"))
 with open(os.path.join(HERE, "plc_tags_TIA.csv"), "w", newline="") as f:
     f.write("Name;Path;Data Type;Logical Address;Comment\n")
     for r in rows:
@@ -265,6 +356,12 @@ with open(os.path.join(HERE, "plc_tags_TIA.csv"), "w", newline="") as f:
     for addr, tag, desc in ROBOT_IO:
         dt = "Byte" if "B" in addr[:3] else "Bool"
         f.write(f"{tag};Robot_IF;{dt};{addr};{desc}\n")
+    for addr, tag, desc in IOLINK_IO:
+        dt = "Int" if "W" in addr[:3] else "Byte"
+        f.write(f"{tag};IOLink_EOAT;{dt};{addr};{desc}\n")
+    for addr, tag, desc in SHUTTLE_IO:
+        dt = "Byte" if "B" in addr[:3] else "Bool"
+        f.write(f"{tag};Shuttle_IF;{dt};{addr};{desc}\n")
 print("io points:", len(rows), "robot signals:", len(ROBOT_IO))
 
 
@@ -281,7 +378,7 @@ def sheet(title, no, total):
     ax.plot([365, 365], [5, 27], "k", lw=0.6)
     ax.text(257, 21.5, "AUTO FOUP PACKER - ELECTRICAL", fontsize=9, weight="bold", va="center")
     ax.text(257, 10.5, title, fontsize=8.5, va="center")
-    ax.text(367, 21.5, "DWG AFP-E01 REV B", fontsize=7.5, va="center")
+    ax.text(367, 21.5, "DWG AFP-E01 REV C", fontsize=7.5, va="center")
     ax.text(367, 10.5, f"SHEET {no}/{total}  {DATE}", fontsize=7.5, va="center")
     for i in range(8):  # column grid
         ax.text(5 + 410 / 8 * (i + 0.5), 289, str(i + 1), fontsize=6, ha="center", color="gray")
@@ -356,10 +453,12 @@ blk(ax, 75, 225, 45, 30, "-F20 Phoenix CBM E8 24DC\n8-ch electronic breaker\n(lo
 blk(ax, 75, 150, 45, 30, "-F30 Phoenix CBM E4 24DC\n4-ch electronic breaker\n(power, switched by -K11/-K12)", fc="#fff8dc")
 line(ax, [(55, 240), (75, 240)]); line(ax, [(55, 165), (75, 165)])
 logic = ["1L+ PLC CPU + SM (4 A)", "2L+ PNOZmulti 2 + safety devices (2 A)", "3L+ sensors field -X2 (4 A)",
-         "4L+ PROFINET switch, RFID, barcode (2 A)", "5L+ valve island EX260 logic US1 (2 A)",
+         "4L+ PROFINET switch, RFID, barcode, JXCP1 logic (2 A)", "5L+ valve island EX260 logic US1 (2 A)",
          "6L+ DQ supply 2L+/3L+ of PLC (4 A)", "7L+ HMI panel (2 A)", "8L+ spare (2 A)"]
 power = ["11L+ valve island US2 (SAFE: via -K11/-K12) (4 A)", "12L+ MDR zone 1+2 DriveControl 20 (2x 5 A)",
-         "13L+ V90 24V control + brake (3 A)", "14L+ signal tower, LED lighting, ionizer (3 A)"]
+         "13L+ V90 24V control + brake (3 A)", "14L+ signal tower, LED lighting, ionizer (3 A)",
+         "15L+ JXCP1 shuttle motor power (SAFE via -K11/-K12) (3 A)",
+         "16L+ ET 200SP -A40: drawers, AZM40 locks, EOAT, zone 0 MDR (6 A)"]
 for i, t in enumerate(logic):
     y = 262 - i * 7
     line(ax, [(120, 240), (135, 240), (135, y), (150, y)])
@@ -380,12 +479,12 @@ pdf.savefig(fig); plt.close(fig)
 
 # ---------------- 3 safety
 fig, ax = sheet("SAFETY CIRCUIT - Pilz PNOZmulti 2 m B0 + m EF 8DI4DO  (PL d / Cat 3)", 3, TOTAL)
-blk(ax, 170, 120, 80, 130, "-K10\nPilz PNOZmulti 2\nm B0 (base)\n+ PNOZ m EF 8DI4DO\n\nconfigured with\nPNOZmulti Configurator\n\nsafety functions:\nSF1 E-stop -> Cat 0/1\nSF2 Guard locking\nSF3 Load-port curtain\n  (muted by robot\n   DCS zone signal)\nSF4 Safe energy-off\n  pneumatics / STO",
+blk(ax, 170, 120, 80, 130, "-K10\nPilz PNOZmulti 2\nm B0 (base)\n+ PNOZ m EF 8DI4DO\n\nconfigured with\nPNOZmulti Configurator\n\nsafety functions:\nSF1 E-stop -> Cat 0/1\nSF2 Guard locking\nSF3 Port shutters\n  BNS260 + robot\n  DCS zone\nSF4 Safe energy-off\n  pneumatics / STO",
     fc="#ffe8e8", fs=7)
 ins = [("-S1 E-stop FRONT (HMI) 2NC", "I0/I1 + T0/T1 pulse"), ("-S2 E-stop REAR 2NC", "I2/I3"),
        ("-S3 E-stop ROBOT TP (via R-30iB EES out)", "I4/I5"),
        ("-B11/-B12 Schmersal AZM201 door 1/2 (OSSD)", "I6/I7 / I8/I9"),
-       ("-B13/-B14 deTec4 curtains INPUT / OUTPUT LP", "I10/I11 + EF I0/I1"),
+       ("-B13/-B14 BNS260 shutter IN / OUT + -S4/-S5 port E-stops", "I10/I11 + EF I0..I3"),
        ("FANUC DCS: TCP NOT in input-LP zone (2ch)", "I12/I13"),
        ("-S13 RESET (monitored, falling edge)", "I14"),
        ("-K11/-K12 + -K0 feedback (EDM)", "I15")]
@@ -399,20 +498,21 @@ outs = [("O0/O1 (2ch) -> FANUC R-30iB Mini Plus EES1/EES2\n(external E-stop, Cat
         ("O4 -> -K11/-K12 safe contactors -> 11L+ valves\n + -Y900 SMC VP soft-start/dump valve", 190),
         ("O5 (2ch) -> -K0 main/EMO contactor coil chain (Cat 0)", 165),
         ("O6 -> AZM201 locks;  EF O0/O1 -> E84 ES of input /\noutput LP (AMHS stops when cell E-stop)", 145),
-        ("semiconductor outputs status O7..: SAF_OK, DoorsLocked,\nCurtainClear -> PLC %I4.0..%I4.2", 125)]
+        ("semiconductor outputs status O7..: SAF_OK, DoorsLocked,\nShutterSafe -> PLC %I4.0..%I4.2, %I5.6", 125)]
 for t, y in outs:
     line(ax, [(250, y), (290, y)], "#d2691e", 1)
     blk(ax, 290, y - 7, 118, 14, t, fc="#f5f5f5", fs=6)
 label(ax, 15, 95, (
     "SAFETY CONCEPT (to be validated by ISO 12100 risk assessment, ISO 13849-1/-2 verification with SISTEMA)\n"
     "- Cobot is NOT used collaboratively at full speed with a 9 kg carrier: the cell is fully guarded; operator access only at the load port.\n"
-    "- Load-port light curtain is active only while FANUC DCS reports TCP inside the load-port zone (2-channel safe output).\n"
-    "  When the robot is outside that zone the curtain is muted so the operator / PGV can load; a break with robot in zone = Stop Cat 1.\n"
+    "- Rev C: both load ports protrude 640 mm OUTSIDE the guard. Carriers pass through tunnels closed by vertical shutters (ESD PC,\n"
+    "  SMC MY1H25 rodless, BNS260 coded switch -> PNOZ). Robot DCS pick zone is inside the guard: shutter open AND robot in zone = Stop Cat 1.\n"
+    "  The shutter opens only for the shuttle / pack transit (stage and pack fill the opening); the shuttle drive is SAFE-powered (11L+/15L+).\n"
     "- FANUC DCS Position/Speed Check limits robot to the cell volume; joint position check keeps EOAT out of the load-port opening plane.\n"
     "- Service doors (rear) use AZM201 guard locking; unlock only when robot at standstill (DCS standstill) and lift STO active.\n"
     "- Pneumatics: SMC VP546 safe dump valve + soft-start on the main air; vertical-load cylinders use check-valve holding (no drop on dump).\n"
     "- Z-lift axis: motor holding brake + V90 STO; SBC handled by drive brake control.  Impulse sealer: heater power removed by -K11/-K12.\n"
-    "- Required PL: E-stop PL d, guard locking PL d, light curtain PL d (Type 4 curtain).  SEMI S2 / S8 / S10 assessment before fab release."),
+    "- Required PL: E-stop PL d, guard locking PL d, shutter interlock PL d (BNS260 + PNOZ).  SEMI S2 / S8 / S10 assessment before fab release."),
       fs=6.3)
 pdf.savefig(fig); plt.close(fig)
 
@@ -429,15 +529,18 @@ devs = [("-A20 FANUC R-30iB\nMini Plus PROFINET\nI-device (CRX)", 10),
         ("-A61 Zebra ZE511\nTCP 9100 ZPL\n(back-plate label)", 235),
         ("-A70 HMI Unified\nMTP700 / web HMI", 280),
         ("-A63 Omron V640\nRFID (E99) via\nCM1241 RS-232", 325),
-        ("-A80 GEM gateway\nIPC NIC1 (cell)\nS7 PUT/GET DB100", 370)]
-for t, x in devs:
-    blk(ax, x, 95, 40, 28, t, fs=5.3)
-    line(ax, [(x + 20, 123), (x + 20, 140), (205, 140), (205, 160)], "#2a7", 1.0)
+        ("-A80 GEM gateway\nIPC NIC1 (cell)\nS7 PUT/GET DB100", 370),
+        ("-A35 SMC JXCP1\nshuttle LEFS40\nPROFINET 4/4 B", 415),
+        ("-A40 ET 200SP\nDI16 DQ16 +\nCM 4xIO-Link", 460)]
+for k, (t, _) in enumerate(devs):
+    x = 4 + k * 37.6
+    blk(ax, x, 95, 35, 28, t, fs=4.6)
+    line(ax, [(x + 17.5, 123), (x + 17.5, 140), (205, 140), (205, 160)], "#2a7", 1.0)
 blk(ax, 300, 205, 108, 42, "FAB HOST / MES (online control)\n-A80 GEM gateway NIC2 = HSMS (SEMI E37)\npassive, port 5000, device ID 1\nSECS/GEM E30: control state, remote cmds,\nevents, alarms, SVs; E87 carrier ID verify;\nE84 hand-off states reported per port", fc="#fff4e0", fs=6.2)
 line(ax, [(240, 230), (320, 230)], "#c60", 1.2, "--")
 label(ax, 15, 70, (
     "IP PLAN (example, PROFINET subnet 192.168.10.0/24)\n"
-    "  .1 CPU  .10 R-30iB  .11 V90 lift  .12 EX260  .13 DataMan  .14 ZE511  .15 V90 head  .20 HMI  .30 GEM IPC (NIC1)\n"
+    "  .1 CPU  .10 R-30iB  .11 V90 lift  .12 EX260  .13 DataMan  .14 ZE511  .15 V90 head  .16 JXCP1  .17 ET200SP  .20 HMI  .30 GEM IPC (NIC1)\n"
     "  Host network: GEM IPC NIC2 on the fab tool LAN (IP from fab); CPU: enable PUT/GET, DB100 DB_HOST non-optimized.\n"
     "Cabling: PROFINET Cat5e/Cat6 shielded green (Siemens FC TP), max 100 m; robot & drive cables segregated from 230 VAC in ducts.\n"
     "MES: keep the cell on its own VLAN; only the HMI-PC / gateway is dual-homed. Time sync via NTP from fab.\n"
@@ -503,7 +606,7 @@ comp(190, 410, 200, 90, "-Q1..-Q9 MCBs\n+ -F1 SPD", "#ffe9c6")
 comp(395, 410, 160, 90, "-T1 SDR-480  -T2 SDR-960\n24V PSUs", "#d6f5d6")
 comp(560, 410, 145, 90, "-G1 DR-UPS40\n+ -F20/-F30 CBM", "#d6f5d6")
 comp(60, 280, 95, 90, "-A1 CPU 1215C\n+ CM1241", "#cfe0ff")
-comp(158, 280, 250, 90, "-A2 DI16 -A3 DI16 -A4 DQ16 -A5 AI4\n-A6 DI16 -A7 DI16(E84) -A8 DQ16(E84)", "#cfe0ff")
+comp(158, 280, 250, 90, "-A2 DI16 -A3 DI16 -A4 DQ16 -A5 AI4\n-A6 DI16 -A7 DI16(E84) -A8 DQ16(E84)\n-A9 DI16 (shutters) + -A35 JXCP1\nremote: -A40 ET 200SP (drawers/EOAT)", "#cfe0ff")
 comp(412, 280, 150, 90, "-K10 PNOZmulti 2\n+ EF 8DI4DO", "#ffd6d6")
 comp(566, 280, 70, 90, "-A90\nswitch", "#eeeeee")
 comp(640, 280, 65, 90, "-K71\n-K72\nrelays", "#fff1b8")

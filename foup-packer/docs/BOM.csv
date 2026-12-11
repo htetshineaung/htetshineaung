@@ -1,5 +1,5 @@
 item,group,qty,description,manufacturer,part_no / series,notes
-1,Frame,82m,Aluminium profile 20x20 slot 6 (B-type),MISUMI,HFS5-2020-L (cut to cut_list.csv),93 pcs (see cad/out/cut_list.csv); ends tapped M5 where butt-joined
+1,Frame,100m,Aluminium profile 20x20 slot 6 (B-type),MISUMI,HFS5-2020-L (cut to cut_list.csv),108 pcs (see cad/out/cut_list.csv); ends tapped M5 where butt-joined; incl. 2 port porches
 2,Frame,190,Corner bracket 2020 die-cast,MISUMI,HBLFSN5,2 per butt joint min.
 3,Frame,750,Post-assembly T-nut M5 slot 6,MISUMI,HNTT5-5,+ M5x10 button head screws
 4,Frame,24,Gusset plate 2020 (bed corners),MISUMI,HBLTSW5 / HBLSP5,bed stiffening
@@ -13,31 +13,31 @@ item,group,qty,description,manufacturer,part_no / series,notes
 12,EOAT,1,Pneumatic parallel gripper 2-finger,SCHUNK,PGN-plus-P 125-1,form-fit hooks under SEMI E47.1 top flange
 13,EOAT,2,Gripper fingers with flange hooks (Al 7075 + PEEK pads),machine shop,custom from carrier flange drawing,only custom-machined EOAT parts
 14,EOAT,2,Inductive position sensors for gripper,SCHUNK,MMS 22-PI1,open/closed
-15,EOAT,4,Bag paddle vacuum cups + ejector (4 cups),SMC,ZP3-T25 + ZK2A,on EOAT side
+15,EOAT,4,"Octopus bag gripper: 8 x bellows cups D30 (1.5 folds, PU, silicone-free) + flow-restrictor valve each",Schmalz (or Piab),SPB1 30 PU-60 + SVK flow valves (or Piab BX/B-series),zone A 4 inner / zone B 4 outer
 16,EOAT,1,ISO adapter plate ISO 9409-1-50-4-M6,SCHUNK / OnRobot,quick changer optional,
 17,Load port,1,"Input LP kinematic plate with 3 pins (SEMI E57), seat at 900 mm",machine shop or load-port vendor,per SEMI E57 drawing,or buy a passive carrier stage; height adjustable +-10 mm
 18,Load port,3,Placement slot sensors,Omron,EE-SX672P,
 19,Load port,1,Presence sensor BGS,Omron,E3Z-LS81,
 20,Load port,1,Carrier ID RFID reader (SEMI E99),Omron,V640 series + antenna,or Brooks/Hermos per fab standard
-21,Bag,2,Bag magazine (file tray + guides): PE inner bags / ALU outer bags,local,Al sheet + 2020 (front file PE / rear file ALU),
-22,Bag,4,Bag present / low sensors (2 per magazine),Keyence,PZ-G51P,
+21,Bag,2,"Refill DRAWER x2 (PE / ALU): cassette, double end plates, edge lips, separation fingers, constant-force-spring follower",local,"Al 5052 sheet + SUS304 fingers, 100-bag capacity",pull out through the left side wall
+22,Bag,4,Bag stack low / empty sensors (follower position),Omron,E2E-X5E1,2 per drawer
 23,Well,1,Bag well box 5 mm Al welded,local fabrication,520x460x420,anodised
 24,Well,2,Linear module Z (well lift stroke 400 / bag-head Z stroke 400),MISUMI / HIWIN,LX3010 / KK86,+ 2 support guides MISUMI SSEBV
 25,Well,2,Servo drive 0.4 kW PROFINET,Siemens,SINAMICS V90 PN 6SL3210-5FB10-4UF1,"#1 well Z-lift, #2 bag-head Z"
 26,Well,2,Servo motor 0.4 kW with brake,Siemens,1FL6044-1AF61-2LB1,+ cables 6FX3002-5CK01 / 6FX3002-2CT20
 27,Well,4,Slide tables for bag opening (2 ALU openers + 2 PE openers on one valve),SMC,MXQ16-50 (x2) / MXQ8-50 (x2),
-28,Well,10,Vacuum cups bag opening (6 ALU + 4 PE),SMC,ZP3-25UMS,
+28,Well,10,Bag-head vacuum cups on short tentacle arms (8 ALU mouth + 4 PE),SMC,ZP3-25UMS bellows / Loc-Line ESD 1/4in,
 29,Well,2,Vacuum ejector + switch (ALU cups / PE cups),SMC,ZK2A + ZSE20B,
 30,Well,1,ALU bag-mouth gather clamp,SMC,MHF2 / CDQ2B20 + Al bars,
 31,Sealer,2,Impulse heat sealing jaws 640 mm (heat band + PTFE),Hulme Martin / Audion / generic,bar sealer head 650,or ROPEX-recommended jaws
 32,Sealer,1,Impulse temperature controller,ROPEX,RESISTRON RES-5010 + transformer + LF filter,PLC START/ALARM + 0-10V actual
 33,Sealer,2,Jaw cylinders,SMC,CQ2B32-50D,with speed controllers
-34,Sealer,1,Vac/N2 nozzle slide,SMC,MXQ12-75,
-35,Sealer,1,Vacuum ejector high-flow,SMC,ZH13DS,
+34,Sealer,1,Evacuation snorkel slide,SMC,MXQ12-75,
+35,Sealer,1,Snorkel multistage vacuum ejector (bag evacuation),Piab,P6010 (COAX Si),exhaust via SMC AMC to fab exhaust
 36,Sealer,1,Pressure sensor + controller,SMC,PSE543A-R06 + PSE200,analog to AI
 37,Sealer,1,N2 flow sensor,SMC,PFMB7501,
 38,Sealer,1,N2 clean 2-port valve,SMC,VQ / VX2 clean series,
-39,Transfer,1,Rodless cylinder pusher (well -> output LP),SMC,CY3B25-500,
+39,Transfer,1,"ROLLER-TOP LIFT deck (replaces pusher): 5 rollers D50 + 1 MDR, frame on the Z-lift carriage",Interroll,EC5000 20 W + DriveControl 20 + idlers 1700,drives the sealed pack out at 900; no paddle touches the bag
 40,Output LP,1,"Output load port: MDR roller deck 500 W x 520 L, roller top at 900 mm",Interroll,RollerDrive EC5000 24V (2) + idlers series 1700,"roller type: a bagged FOUP's top flange is covered, so it leaves by AGV with roller deck"
 41,Output LP,2,MDR control card,Interroll,DriveControl 20,
 42,Output LP,2,Output LP entry / seated sensors,Omron,E3Z-R61,
@@ -55,7 +55,7 @@ item,group,qty,description,manufacturer,part_no / series,notes
 54,Control,1,HMI 7 in,Siemens,SIMATIC MTP700 Unified Comfort,or Panel-PC running the web HMI (hmi/index.html)
 55,Control,1,Unmanaged Ethernet switch 16 port,Siemens,SCALANCE XB216,
 56,Safety,1,Configurable safety controller + expansion,Pilz,PNOZmulti 2 m B0 + PNOZ m EF 8DI4DO,
-57,Safety,2,Safety light curtain type 4 (input LP + output LP openings),SICK,deTec4 Core (900 mm),
+57,Safety,2,Port shutter safety switch (coded magnetic) - replaces light curtains,Schmersal,BNS 260-11/01ZG + BPS 260,to PNOZmulti EF inputs
 58,Safety,2,Guard locking switches,Schmersal,AZM201,rear doors
 59,Safety,3,E-stop push buttons,Schneider / Pilz,XB5AS8445 / PIT es,
 60,Safety,2,Safety contactors,Siemens,3RT2016-1BB41 + 3RH2911,
@@ -77,3 +77,38 @@ item,group,qty,description,manufacturer,part_no / series,notes
 76,Online,1,"GEM gateway IPC (fanless, 2 x LAN, Linux)",Siemens / Advantech,SIMATIC IPC127E or UNO-2271G,"runs online/afp_gem_gateway.py (SECS/GEM, HSMS port 5000)"
 77,Online,1,Gateway software,open source,secsgem 0.3.0 + python-snap7,PUT/GET to DB100 must be enabled in the CPU
 78,Load port,1,"Changeover relay module OHT / AGV PIO head (input LP, 8 in + 8 out)",Phoenix Contact,PLC-RSC 24DC/21-21 (x8) or 2 x PLC-V8C,only when both an OHT and an AGV head are fitted on the input LP
+79,Port,2,"Port porch sub-frame (2020, legs + levelling feet) - ports protrude 640 mm",MISUMI,HFS5-2020 + HBLFSN5,in the cut list
+80,Port,1,Input shuttle electric slider 600 st,SMC,LEFS40B-600 (step motor),OUTER 900 hand-off <-> INNER robot pick
+81,Port,1,Shuttle controller PROFINET,SMC,JXCP1,"-A35, step data 0/1"
+82,Port,2,Shutter rodless cylinder 450 st + guides,SMC,MY1H25-450 + MISUMI SSEBV,vertical ESD PC shutter doors
+83,Port,2,Shutter door ESD polycarbonate 6 mm + brush edge,local,ESD PC,in tunnel 480 x 440
+84,Port,2,Tunnel through-beam sensors,Omron,E3Z-T61,shutter may close only when clear
+85,Port,1,Carrier clamp hook cylinder on the shuttle stage,SMC,CDQ2B16-10 + D-M9PL,holds the FOUP during shuttle travel
+86,Conveyor,1,Output roller zones 1 (inside) + 2 (port): rollers D50 pitch 75 + PolyVee,Interroll,1700 idlers + EC5000 x2,replaces Rev B single port conveyor
+87,Conveyor,5,"Zone sensors (Z1 entry/end, Z2 entry/mid/seated)",Omron,E3Z-R61,retro-reflective
+88,Chain,1,"Cable carrier shuttle (side-lying, in tray)",igus,E2.1 E2.15.040.038.0,~1.1 m
+89,Chain,1,Cable carrier well lift (vertical),igus,E2.1 E2.15.040.035.0,~0.6 m
+90,Chain,1,Cable carrier bag head (vertical),igus,E2.1 E2.15.050.035.0,~0.7 m; N2 PFA + CDA + vac lines inside
+91,Chain,1,Robot dress pack + retraction,igus,triflex R TRCF.65 + RSE,"CDA 8/5, signals, EOAT IO-Link"
+92,Chain,1,Chainflex cables set,igus,CF270 (servo) / CFBUS / CF10,moving lines only
+93,EOAT,1,Octopus hub + 2-zone manifold,local,Al 6061-T6 hard anodized,see sheet 7
+94,EOAT,8,"Octopus arms, ESD-safe ball-and-socket hose 1/4in",Loc-Line,ESD 1/4in segments + lock collars,or SUS304 gooseneck for ISO 4
+95,EOAT,2,"Compact ejector with IO-Link (vacuum level, leak diagnostics)",Schmalz,SCPSi 2-07,zone A / zone B
+96,EOAT,1,Double-bag ultrasonic fork sensor,Pepperl+Fuchs / microsonic,UDC-18GS / esf-1,stops a double pick
+97,EOAT,2,Bag-on-cups fibre sensor + flange inductive sensor,Keyence / Omron,FS-N41P+FU-35FA / E2E-X3D1,
+98,Drawer,2 pr,Full-extension heavy-duty slides 950,Accuride,9301 series,one pair per drawer
+99,Drawer,2,Drawer solenoid interlock,Schmersal,AZM40,closed+locked to PLC; unlock on REFILL request
+100,Drawer,2,Drawer andon LED (amber refill / green open) + REFILL button,Patlite / Schneider,LR4 / XB5AW,
+101,Drawer,2,Bag-present fibre through-beam (across face),Keyence,FU-77 + FS-N41P,
+102,Drawer,2,Drawer home sensor,Omron,E2E-X5E1,
+103,Piping,1,Main CDA lock-out ball valve + soft-start/dump,SMC,VHS40 + VP546,
+104,Piping,1,FRL + micro-mist separator 0.01 um,SMC,AC40 + AFM40,
+105,Piping,1,N2 POU filter 3 nm + regulator + flow switch,Entegris/Pall + SMC,Wafergard / IR2010 / PFMB7201,"SUS316L EP fixed, PFA in chain"
+106,Piping,1,N2 valve + check valve (snorkel backfill),SMC,VX (clean) + AKH,
+107,Piping,1,Exhaust cleaner + silencer -> fab exhaust,SMC,AMC + AN,
+108,Piping,lot,"Tubing: TU 6/4, 8/5, 12/8 PU; TAU 4/2.5, 6/4, 10/6.5 antistatic; SUS316L EP 1/4in; PFA 1/4in",SMC / Swagelok,TU / TAU / VCR / PFA fittings,lengths in cad/out/parts.json pipes
+109,Sealer,1,Jaw pressure switch,SMC,ISE20,alarm 31
+110,Sealer,1,Seal-jaw PTFE tape + silicone counter pad (spares x10),ROPEX,PTFE 0.13 / silicone 3 mm,
+111,Electrical,1,ET 200SP remote station: IM155-6 PN ST + DI16 + DQ16 + CM 4xIO-Link + server,Siemens,6ES7155-6AU01 / 6ES7131-6BH01 / 6ES7132-6BH01 / 6ES7137-6BD00,-A40 near drawers/head
+112,Electrical,1,"SM1221 DI16 (slot 9: shutters, tunnels, zones)",Siemens,6ES7221-1BH32-0XB0,-A9
+113,Electrical,2,Port E-stop on each porch,Schneider,XB5AS8445,

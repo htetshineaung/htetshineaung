@@ -1,5 +1,5 @@
 bit,ALID,class,text,operator_action
-0,1,Error,Safety circuit not OK (E-stop / door / light curtain),Release E-stop / close doors / clear curtain then RESET
+0,1,Error,Safety circuit not OK (E-stop / door / port shutter / drawer forced),Release E-stop / close doors and shutters then RESET
 1,2,Error,CDA pressure low (<0.45 MPa),Check fab CDA supply and FRL regulator
 2,3,Error,N2 pressure low (<0.15 MPa),Check N2 supply valve and regulator
 3,4,Error,Robot fault or job timeout,See teach pendant alarm; reset robot; re-home
@@ -8,13 +8,13 @@ bit,ALID,class,text,operator_action
 6,7,Error,Gather clamp / PE tuck / fold / hold-down timeout,Check cylinder and sensors
 7,8,Error,Nozzle cylinder timeout,Check nozzle slide and sensors
 8,9,Error,Sealer jaw cylinder timeout,Check jaw cylinder; do NOT reach into jaws
-9,10,Error,Pusher or output LP stopper timeout,Check pusher path and stopper
+9,10,Error,Output LP stopper timeout,Check stopper cylinder and D-M9 switches
 10,11,Error,ROPEX impulse controller alarm,Read RES-5010 error code; check heat band and thermocouple wiring
 11,12,Error,Label printer / applicator error,Reload labels/ribbon; clear jam
-12,13,Error,Output LP roller (MDR) error,Check roller motor & DriveControl LED
+12,13,Error,Roller (MDR) error: lift deck zone 0 / zone 1 / zone 2,Check roller motor & DriveControl LED
 13,14,Warning,FFU alarm (mini-environment),Check FFU fan / filter differential pressure
 14,15,Error,Cabinet over-temperature or 24 V PSU fault,Check cabinet fan / filter; PSU DC-OK
-15,16,Warning,PE or ALU bag magazine empty,Refill bags (cycle waits)
+15,16,Warning,Bag drawer empty or opened without refill request,Refill PE/ALU drawer and close it (cycle waits at the bag step)
 16,17,Error,Carrier ID read failed or host did not answer,Check RFID tag; check host link; remove carrier
 17,18,Error,Bag not opened / not detected (PE or ALU),Check bag orientation in magazine and cup vacuum
 18,19,Error,Vacuum level not reached (ALU bag leak),Remove pack; check bag / nozzle seal; re-run
@@ -22,8 +22,12 @@ bit,ALID,class,text,operator_action
 20,21,Error,Seal failed (ROPEX alarm during seal),Reject pack; inspect seal; check heat band
 21,22,Error,Label apply timeout (back-plate face not detected),Check applicator and LBL_BackFace sensor
 22,23,Error,Barcode verify failed,Reject pack; reprint label
-23,24,Error,Pack did not seat on output LP,Check output LP rollers and stopper sensor
-24,25,Warning,PE or ALU bag magazine low (<5 bags),Prepare refill
+23,24,Error,Pack did not leave the lift deck (roller-top lift eject timeout),Check deck rollers / Z0 sensors / zone 1 entry
+24,25,Warning,PE or ALU bag stack low (<5 bags),"Press REFILL on the drawer when green, top up bags"
 25,26,Error,Cycle aborted by host (ABORT),Clear the well manually; RESET; re-home
 26,27,Warning,Input LP E84 handshake error (TP timeout / VALID lost),Check OHT/AGV and optical PIO; RESET on HMI; port blocked until reset
 27,28,Warning,Output LP E84 handshake error (TP timeout / VALID lost),Check AGV and optical PIO; RESET on HMI; port blocked until reset
+28,29,Error,"Input shuttle / shutter error (home, shutter, move, tunnel)","Check LEFS40/JXCP1 alarm, shutter switches, tunnel beam; RESET"
+29,30,Error,"Output transfer error (eject, shutter, zone 1->2 timeout)","Check zone sensors, output shutter, MDRs; RESET"
+30,31,Warning,Octopus gripper picked two bags (double-sheet sensor),Robot drops the bags back and retries; check separation fingers
+31,32,Error,Sealer jaw pressure low during seal,Check CDA to jaw cylinders and ISE20 setting; reject pack

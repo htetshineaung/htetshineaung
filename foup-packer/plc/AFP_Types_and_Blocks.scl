@@ -314,3 +314,233 @@ BEGIN
    ELSE #PortState := 1;
    END_IF;
 END_FUNCTION_BLOCK
+
+// =====================================================================================================
+// Rev C  FB_Shuttle : input port shuttle stage (SMC LEFS40 + JXCP1, step data 0 = OUTER, 1 = INNER)
+//        with the interlocked vertical shutter (MY1H25 + BNS260). The shutter is open ONLY while the
+//        stage is in transit; the robot may enter the pick zone only when AtIn AND NOT Moving.
+// =====================================================================================================
+FUNCTION_BLOCK "FB_Shuttle"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable        : Bool;     // safety OK, drive power on
+      ReqIn         : Bool;     // carry the carrier OUTER -> INNER
+      ReqOut        : Bool;     // return the stage INNER -> OUTER
+      RobotInZone   : Bool;     // robot TCP in the pick zone (DCS) -> never move
+      PortBusy      : Bool;     // E84 transfer active on the port -> never move
+      Reset         : Bool;
+      StageOut      : Bool;     // auto switch outer
+      StageIn       : Bool;     // auto switch inner
+      ShutterOpen   : Bool;
+      ShutterClosed : Bool;
+      ShutterSafe   : Bool;     // BNS260 via PNOZ
+      TunnelClear   : Bool;
+      DrvReady      : Bool;     // JXCP1 SVRE
+      DrvBusy       : Bool;
+      DrvInPos      : Bool;
+      DrvSetonDone  : Bool;
+      DrvAlarm      : Bool;
+      DrvStepEcho   : Byte;
+      tMove         : Time := T#6S;
+      tShutter      : Time := T#4S;
+   END_VAR
+   VAR_OUTPUT
+      AtOut       : Bool;
+      AtIn        : Bool;
+      Moving      : Bool;
+      OpenCmd     : Bool;      // valve: shutter up
+      CloseCmd    : Bool;      // valve: shutter down
+      SVON        : Bool;
+      Drive       : Bool;
+      DrvReset    : Bool;
+      Setup       : Bool;
+      StepNo      : Byte;
+      Error       : Bool;
+      ErrCode     : Int;       // 1 home, 2 shutter open, 3 move, 4 tunnel/shutter close, 5 drive alarm
+      State       : Int;
+   END_VAR
+   VAR
+      target : Byte;
+      tmo    : TON_TIME;
+      last   : Int;
+   END_VAR
+BEGIN
+   IF #State <> #last THEN #tmo(IN := FALSE, PT := T#1H); #last := #State; END_IF;
+   #tmo(IN := TRUE, PT := T#1H);
+   #SVON := #Enable;
+   #DrvReset := #Reset AND #DrvAlarm;
+   IF #DrvAlarm AND #State <> 900 THEN #ErrCode := 5; #State := 900; END_IF;
+   IF NOT #Enable AND #State > 0 AND #State < 900 THEN #State := 0; END_IF;
+
+   CASE #State OF
+      0:  // power-up: return to origin once
+         #Drive := FALSE; #OpenCmd := FALSE; #CloseCmd := TRUE;
+         IF #Enable AND #DrvReady THEN
+            IF #DrvSetonDone THEN #State := 50;          // close/verify the shutter, then idle
+            ELSIF NOT #RobotInZone AND NOT #PortBusy THEN #State := 5; END_IF;
+         END_IF;
+      5:  // origin search: origin = INNER end (stroke 0). Open the shutter first - the stage may be outside.
+         #CloseCmd := FALSE; #OpenCmd := TRUE;
+         #Setup := #ShutterOpen;
+         IF #DrvSetonDone THEN #Setup := FALSE; #State := 50;
+         ELSIF #tmo.ET > T#20S THEN #Setup := FALSE; #ErrCode := 1; #State := 900; END_IF;
+      10: // idle, shutter closed
+         #Drive := FALSE; #OpenCmd := FALSE; #CloseCmd := TRUE;
+         IF #ReqIn AND #StageOut AND NOT #RobotInZone AND NOT #PortBusy THEN #target := 1; #State := 20;
+         ELSIF #ReqOut AND #StageIn AND NOT #RobotInZone AND NOT #PortBusy THEN #target := 0; #State := 20;
+         END_IF;
+      20: // open the shutter
+         #CloseCmd := FALSE; #OpenCmd := TRUE;
+         IF #ShutterOpen AND NOT #ShutterClosed THEN #State := 30;
+         ELSIF #tmo.ET > #tShutter THEN #ErrCode := 2; #State := 900; END_IF;
+      30: // start the move (step data)
+         #StepNo := #target; #Drive := TRUE;
+         IF #DrvBusy OR #tmo.ET > T#300MS THEN #Drive := FALSE; #State := 40; END_IF;
+      40: // moving
+         IF NOT #DrvBusy AND #DrvInPos AND #DrvStepEcho = #target
+            AND ((#target = 1 AND #StageIn) OR (#target = 0 AND #StageOut)) THEN #State := 50;
+         ELSIF #tmo.ET > #tMove THEN #ErrCode := 3; #State := 900; END_IF;
+      50: // close the shutter behind the stage
+         #OpenCmd := FALSE;
+         #CloseCmd := #TunnelClear;
+         IF #ShutterClosed AND #ShutterSafe THEN #State := 10;
+         ELSIF #tmo.ET > #tShutter + T#2S THEN #ErrCode := 4; #State := 900; END_IF;
+      900:
+         #Drive := FALSE; #Setup := FALSE; #OpenCmd := FALSE;
+         #CloseCmd := #TunnelClear;          // never close onto a carrier
+         IF #Reset AND NOT #DrvAlarm THEN #ErrCode := 0; #State := 0; END_IF;
+   END_CASE;
+
+   #AtOut := #State = 10 AND #StageOut;
+   #AtIn := #State = 10 AND #StageIn;
+   #Moving := #State >= 20 AND #State <= 50;
+   #Error := #State = 900;
+END_FUNCTION_BLOCK
+
+// =====================================================================================================
+// Rev C  FB_OutTransfer : zone 0 (roller-top lift in the well) -> zone 1 (inside buffer) -> shutter ->
+//        zone 2 (output port, stopper). Zone 1 holds one pack while zone 2 waits for E84 unload.
+// =====================================================================================================
+FUNCTION_BLOCK "FB_OutTransfer"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable        : Bool;
+      EjectReq      : Bool;     // sequencer: lift is at 900, drive the pack off the deck
+      PortBusy      : Bool;     // E84 transfer on the output port
+      Reset         : Bool;
+      Z0_OnDeck     : Bool;
+      Z0_AtExit     : Bool;
+      Z1_Entry      : Bool;
+      Z1_End        : Bool;
+      Z2_Entry      : Bool;
+      Seated        : Bool;     // zone 2 at stopper
+      ShutterOpen   : Bool;
+      ShutterClosed : Bool;
+      ShutterSafe   : Bool;
+      TunnelClear   : Bool;
+      tEject        : Time := T#8S;
+      tTransfer     : Time := T#15S;
+   END_VAR
+   VAR_OUTPUT
+      Z0Run       : Bool;
+      M1Run       : Bool;
+      M2Run       : Bool;
+      OpenCmd     : Bool;
+      CloseCmd    : Bool;
+      Z1Free      : Bool;      // zone 1 can accept the next pack
+      Ejected     : Bool;      // one scan: pack fully on zone 1
+      Delivered   : Bool;      // one scan: pack seated at the port (-> CE PackAtOutPort)
+      Error       : Bool;
+      ErrCode     : Int;       // 1 eject, 2 shutter, 3 transfer, 4 shutter close
+      State       : Int;       // 0 idle 10 eject 20 accumulate 30 open 40 transfer 50 close 900
+   END_VAR
+   VAR
+      tmo  : TON_TIME;
+      last : Int;
+   END_VAR
+BEGIN
+   #Ejected := FALSE; #Delivered := FALSE;
+   IF #State <> #last THEN #tmo(IN := FALSE, PT := T#1H); #last := #State; END_IF;
+   #tmo(IN := TRUE, PT := T#1H);
+   #Z0Run := FALSE; #M1Run := FALSE; #M2Run := FALSE;
+
+   CASE #State OF
+      0:  // idle
+         #OpenCmd := FALSE; #CloseCmd := TRUE;
+         IF #Enable AND #EjectReq AND #Z0_OnDeck AND NOT #Z1_Entry AND NOT #Z1_End THEN #State := 10;
+         ELSIF #Enable AND (#Z1_Entry OR #Z1_End) THEN #State := 20; END_IF;
+      10: // deck MDR + zone 1 MDR drive the pack off the lift
+         #Z0Run := TRUE; #M1Run := TRUE;
+         IF NOT #Z0_OnDeck AND NOT #Z0_AtExit AND #Z1_Entry THEN #Ejected := TRUE; #State := 20;
+         ELSIF #tmo.ET > #tEject THEN #ErrCode := 1; #State := 900; END_IF;
+      20: // accumulate on zone 1 to the shutter end, then wait for a free port
+         #M1Run := NOT #Z1_End;
+         IF #Z1_End AND NOT #Seated AND NOT #Z2_Entry AND NOT #PortBusy THEN #State := 30;
+         ELSIF NOT #Z1_Entry AND NOT #Z1_End AND #tmo.ET > T#2S THEN #State := 0;   // removed by hand
+         END_IF;
+      30: // open the output shutter
+         #CloseCmd := FALSE; #OpenCmd := TRUE;
+         IF #ShutterOpen AND NOT #ShutterClosed THEN #State := 40;
+         ELSIF #tmo.ET > T#4S THEN #ErrCode := 2; #State := 900; END_IF;
+      40: // zone 1 + zone 2 carry the pack out to the stopper
+         #M1Run := TRUE; #M2Run := NOT #Seated;
+         IF #Seated AND NOT #Z1_End AND NOT #Z1_Entry THEN #State := 50;
+         ELSIF #tmo.ET > #tTransfer THEN #ErrCode := 3; #State := 900; END_IF;
+      50: // close behind it
+         #OpenCmd := FALSE; #CloseCmd := #TunnelClear;
+         IF #ShutterClosed AND #ShutterSafe THEN #Delivered := TRUE; #State := 0;
+         ELSIF #tmo.ET > T#6S THEN #ErrCode := 4; #State := 900; END_IF;
+      900:
+         #OpenCmd := FALSE; #CloseCmd := #TunnelClear;
+         IF #Reset THEN #ErrCode := 0; #State := 0; END_IF;
+   END_CASE;
+   #Z1Free := #State = 0 AND NOT #Z1_Entry AND NOT #Z1_End;
+   #Error := #State = 900;
+END_FUNCTION_BLOCK
+
+// =====================================================================================================
+// Rev C  FB_Drawer : refill drawer (PE or ALU). Operator presses REFILL -> green andon when the robot is
+//        not using that drawer -> AZM40 unlocks -> refill -> close -> locked -> robot may pick again.
+// =====================================================================================================
+FUNCTION_BLOCK "FB_Drawer"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Request    : Bool;      // REFILL button on the drawer (or HMI)
+      RobotUsing : Bool;      // robot is picking from / reaching into this drawer
+      Closed     : Bool;      // AZM40 closed + locked
+      InPlace    : Bool;      // slide fully home
+      Present    : Bool;
+      Low        : Bool;
+      Empty      : Bool;
+      Blink      : Bool;
+   END_VAR
+   VAR_OUTPUT
+      Unlock     : Bool;
+      LedRefill  : Bool;
+      LedOpen    : Bool;
+      Available  : Bool;      // robot may pick (closed, locked, bags present)
+      Open       : Bool;
+      Warn       : Bool;      // low
+      Alarm      : Bool;      // empty
+   END_VAR
+   VAR
+      pending   : Bool;
+      refilling : Bool;
+      rt        : R_TRIG;
+   END_VAR
+BEGIN
+   #rt(CLK := #Request);
+   IF #rt.Q THEN #pending := TRUE; END_IF;
+   #Open := NOT #Closed OR NOT #InPlace;
+   #Unlock := #pending AND NOT #RobotUsing;
+   IF #pending AND #Open THEN #refilling := TRUE; #pending := FALSE; END_IF;
+   IF #refilling AND NOT #Open THEN #refilling := FALSE; END_IF;
+   #Available := NOT #Open AND #Present AND NOT #Empty AND NOT #pending AND NOT #refilling;
+   #Warn := #Low AND NOT #Empty;
+   #Alarm := #Empty OR (#Open AND NOT #refilling);           // opened without request = forced
+   #LedOpen := #Unlock OR #refilling;
+   #LedRefill := (#Empty OR #Low) AND (#Blink OR #Empty) AND NOT #Open;
+END_FUNCTION_BLOCK
