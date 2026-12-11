@@ -1,0 +1,26 @@
+bit,class,text,operator_action
+0,Error,Safety circuit not OK (E-stop / door / light curtain),Release E-stop / close doors / clear curtain then RESET
+1,Error,CDA pressure low (<0.45 MPa),Check fab CDA supply and FRL regulator
+2,Error,N2 pressure low (<0.15 MPa),Check N2 supply valve and regulator
+3,Error,Robot fault or job timeout,See teach pendant alarm; reset robot; re-home
+4,Error,Z-lift axis error (V90),Read drive fault on HMI/V-ASSISTANT; reset; re-home
+5,Error,Bag opener cylinder timeout,Check reed switches A/B and air flow controls
+6,Error,Bag gather clamp timeout,Check clamp cylinder and sensors
+7,Error,Nozzle cylinder timeout,Check nozzle slide and sensors
+8,Error,Sealer jaw cylinder timeout,Check jaw cylinder; do NOT reach into jaws
+9,Error,Pusher timeout,Check pusher path is clear
+10,Error,ROPEX impulse controller alarm,Read RES-5010 error code; check heat band and thermocouple wiring
+11,Error,Label printer / applicator error,Reload labels/ribbon; clear jam
+12,Error,Conveyor MDR error,Check roller motor & DriveControl LED
+13,Warning,FFU alarm (mini-environment),Check FFU fan / filter differential pressure
+14,Error,Cabinet over-temperature or 24 V PSU fault,Check cabinet fan / filter; PSU DC-OK
+15,Warning,Bag magazine empty,Refill bags (cycle waits)
+16,Error,Carrier ID read failed or MES rejected,Check RFID tag; verify lot in MES; remove carrier
+17,Error,Bag not opened / not detected,Check bag orientation in magazine and cup vacuum
+18,Error,Vacuum level not reached (bag leak),Remove pack; check bag / nozzle seal; re-run
+19,Error,N2 fill timeout,Check N2 valve and flow
+20,Error,Seal failed (ROPEX alarm during seal),Reject pack; inspect seal; check heat band
+21,Error,Label apply timeout,Check applicator
+22,Error,Barcode verify failed,Reject pack; reprint label
+23,Error,Pack did not reach unload position,Check conveyor and end sensor
+24,Warning,Bag magazine low (<5 bags),Prepare refill

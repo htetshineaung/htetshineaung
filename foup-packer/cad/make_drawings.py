@@ -1,0 +1,460 @@
+"""
+Renders + 2D drawings for the Auto FOUP Packer (run after foup_packer_cad.py).
+
+Outputs (cad/out/):
+  render_iso_front.png, render_iso_rear.png, render_top.png
+  FOUP_Packer_Drawings_A3.pdf   (GA 3-view, isometric, frame + cut list,
+                                 fab footprint & utilities)
+  FOUP_Packer_layout.dxf        (2D: top/front/side outlines by layer, 1:1 mm)
+"""
+import csv
+import datetime
+import json
+import os
+
+import ezdxf
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import trimesh  # noqa: E402
+from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
+from matplotlib.collections import PolyCollection  # noqa: E402
+from matplotlib.patches import Circle, Rectangle  # noqa: E402
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+meta = json.load(open(os.path.join(OUT, "parts.json")))
+W, D, H, ZF = meta["W"], meta["D"], meta["H"], meta["Z_FOOT"]
+TITLE = "AUTO FOUP / FOSB PACKER CELL  -  2020 ALU PROFILE FRAME"
+DWG_NO = "AFP-001"
+REV = "A"
+DATE = datetime.date.today().isoformat()
+
+# ---------------------------------------------------------------- load mesh
+scene = trimesh.load(os.path.join(OUT, "foup_packer_assembly.glb"))
+tris, cols = [], []
+for m in scene.dump():
+    v = np.asarray(m.vertices)
+    v = np.c_[v[:, 0], -v[:, 2], v[:, 1]]        # glTF Y-up -> CAD Z-up
+    f = np.asarray(m.faces)
+    c = np.array(m.visual.material.baseColorFactor, dtype=float) / 255.0
+    c[:3] = np.where(c[:3] <= 0.0031308, 12.92 * c[:3], 1.055 * c[:3] ** (1 / 2.4) - 0.055)  # linear->sRGB
+    tris.append(v[f])
+    cols.append(np.repeat(c[None, :], len(f), axis=0))
+T = np.concatenate(tris)
+C = np.concatenate(cols)
+N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+N /= (np.linalg.norm(N, axis=1)[:, None] + 1e-12)
+print("triangles:", len(T))
+
+
+def view_matrix(az, el):
+    az, el = np.radians(az), np.radians(el)
+    # camera looks along -d ; d points from scene to camera
+    d = np.array([np.cos(el) * np.sin(az), -np.cos(el) * np.cos(az), np.sin(el)])
+    up = np.array([0, 0, 1.0])
+    if abs(d @ up) > 0.99:
+        up = np.array([0, 1.0, 0])
+    r = np.cross(up, d)
+    r /= np.linalg.norm(r)
+    u = np.cross(d, r)
+    return r, u, d
+
+
+def draw(ax, az, el, edge=False, mask=None, alpha_scale=1.0):
+    r, u, d = view_matrix(az, el)
+    t, c, n = (T, C, N) if mask is None else (T[mask], C[mask], N[mask])
+    P2 = np.stack([t @ r, t @ u], axis=-1)
+    depth = (t @ d).mean(axis=1)
+    order = np.argsort(depth)
+    light = np.array([0.4, -0.6, 0.7])
+    light /= np.linalg.norm(light)
+    shade = 0.55 + 0.45 * np.abs(n @ light)
+    rgb = np.clip(c[:, :3] * shade[:, None], 0, 1)
+    a = np.clip(c[:, 3] * alpha_scale, 0, 1)
+    fc = np.c_[rgb, a][order]
+    pc = PolyCollection(P2[order], facecolors=fc,
+                        edgecolors=(np.c_[rgb * 0.45, a][order] if edge else fc), linewidths=0.15)
+    ax.add_collection(pc)
+    ax.set_xlim(P2[..., 0].min() - 50, P2[..., 0].max() + 50)
+    ax.set_ylim(P2[..., 1].min() - 50, P2[..., 1].max() + 50)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    return r, u
+
+
+# ---------------------------------------------------------------- renders (VTK z-buffer)
+def vtk_render(fname, az, el, mask=None, size=(2000, 1500), parallel=False):
+    import vtk
+    from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
+    t, c, n = (T, C, N) if mask is None else (T[mask], C[mask], N[mask])
+    ren = vtk.vtkRenderer()
+    ren.SetBackground(1, 1, 1)
+    ren.SetUseDepthPeeling(1)
+    ren.SetMaximumNumberOfPeels(8)
+    keys = np.round(c, 3)
+    uniq, inv = np.unique(keys, axis=0, return_inverse=True)
+    for k, col in enumerate(uniq):
+        tt = t[inv.ravel() == k].reshape(-1, 3)
+        pts = vtk.vtkPoints()
+        pts.SetData(numpy_to_vtk(tt.astype(np.float64), deep=True))
+        nt = len(tt) // 3
+        ids = np.c_[np.full(nt, 3), np.arange(nt * 3).reshape(-1, 3)].astype(np.int64).ravel()
+        cells = vtk.vtkCellArray()
+        cells.SetCells(nt, numpy_to_vtkIdTypeArray(ids, deep=True))
+        pd = vtk.vtkPolyData()
+        pd.SetPoints(pts)
+        pd.SetPolys(cells)
+        mp = vtk.vtkPolyDataMapper()
+        mp.SetInputData(pd)
+        a = vtk.vtkActor()
+        a.SetMapper(mp)
+        a.GetProperty().SetColor(*col[:3])
+        a.GetProperty().SetOpacity(float(col[3]))
+        a.GetProperty().SetAmbient(0.25)
+        a.GetProperty().SetDiffuse(0.75)
+        a.GetProperty().SetSpecular(0.1)
+        ren.AddActor(a)
+        if col[3] > 0.9:   # feature edges for crisp CAD look
+            cl = vtk.vtkCleanPolyData(); cl.SetInputData(pd); cl.SetTolerance(1e-6)
+            fe = vtk.vtkFeatureEdges()
+            fe.SetInputConnection(cl.GetOutputPort())
+            fe.BoundaryEdgesOff(); fe.FeatureEdgesOn(); fe.SetFeatureAngle(50)
+            fe.ManifoldEdgesOff(); fe.NonManifoldEdgesOff()
+            em = vtk.vtkPolyDataMapper(); em.SetInputConnection(fe.GetOutputPort()); em.ScalarVisibilityOff()
+            ea = vtk.vtkActor(); ea.SetMapper(em)
+            ea.GetProperty().SetColor(*(col[:3] * 0.35)); ea.GetProperty().SetLineWidth(1.0)
+            ren.AddActor(ea)
+    r, u, d = view_matrix(az, el)
+    cam = ren.GetActiveCamera()
+    ctr = (t.reshape(-1, 3).min(0) + t.reshape(-1, 3).max(0)) / 2
+    cam.SetFocalPoint(*ctr)
+    cam.SetPosition(*(ctr + d * 9000))
+    cam.SetViewUp(*u)
+    cam.SetViewAngle(22)
+    if parallel:
+        cam.ParallelProjectionOn()
+    ren.ResetCamera()
+    cam.Zoom(1.0 if parallel else 1.15)
+    rw = vtk.vtkRenderWindow()
+    rw.SetOffScreenRendering(1)
+    rw.SetAlphaBitPlanes(1)
+    rw.SetMultiSamples(0)
+    rw.AddRenderer(ren)
+    rw.SetSize(*size)
+    rw.Render()
+    w2i = vtk.vtkWindowToImageFilter()
+    w2i.SetInput(rw)
+    w2i.SetScale(1)
+    w2i.Update()
+    wr = vtk.vtkPNGWriter()
+    wr.SetFileName(fname)
+    wr.SetInputConnection(w2i.GetOutputPort())
+    wr.Write()
+
+
+FRAME_RGB = np.array([0.78, 0.80, 0.83])
+frame_mask = np.all(np.abs(C[:, :3] - FRAME_RGB) < 0.03, axis=1)
+for nm, az, el, msk in (("iso_front", -35, 28, None), ("iso_rear", 145, 28, None), ("top", 0, 89.9, None),
+                        ("frame_iso", -35, 25, frame_mask)):
+    vtk_render(os.path.join(OUT, f"render_{nm}.png"), az, el, mask=msk, parallel=True)
+    print("render", nm)
+
+
+# ---------------------------------------------------------------- drawing helpers
+def sheet(title_sub, sheet_no, n_sheets):
+    fig = plt.figure(figsize=(16.54, 11.69))  # A3 landscape
+    fig.add_artist(Rectangle((0.01, 0.01), 0.98, 0.98, fill=False, lw=1.5, transform=fig.transFigure))
+    # title block
+    tb = fig.add_axes([0.62, 0.015, 0.365, 0.105])
+    tb.set_xlim(0, 100)
+    tb.set_ylim(0, 30)
+    tb.axis("off")
+    tb.add_patch(Rectangle((0, 0), 100, 30, fill=False, lw=1.2))
+    for y in (10, 20):
+        tb.plot([0, 100], [y, y], "k", lw=0.6)
+    tb.plot([70, 70], [0, 20], "k", lw=0.6)
+    tb.text(1, 24.5, TITLE, fontsize=8.5, weight="bold", va="center")
+    tb.text(1, 15, title_sub, fontsize=9, va="center")
+    tb.text(1, 5, "Units: mm  |  3rd-angle projection  |  General tol. ISO 2768-m  |  Concept / for review",
+            fontsize=6.5, va="center")
+    tb.text(71, 15, f"DWG {DWG_NO}  REV {REV}", fontsize=8, va="center")
+    tb.text(71, 5, f"SHEET {sheet_no}/{n_sheets}   {DATE}", fontsize=8, va="center")
+    return fig
+
+
+def dim(ax, p0, p1, off, text=None, horiz=True, fs=7):
+    (x0, y0), (x1, y1) = p0, p1
+    if horiz:
+        y = y0 + off
+        ax.annotate("", (x0, y), (x1, y), arrowprops=dict(arrowstyle="<->", lw=0.6))
+        ax.plot([x0, x0], [y0, y], "k", lw=0.3)
+        ax.plot([x1, x1], [y1, y], "k", lw=0.3)
+        ax.text((x0 + x1) / 2, y + 15, text or f"{abs(x1 - x0):.0f}", ha="center", va="bottom", fontsize=fs)
+    else:
+        x = x0 + off
+        ax.annotate("", (x, y0), (x, y1), arrowprops=dict(arrowstyle="<->", lw=0.6))
+        ax.plot([x0, x], [y0, y0], "k", lw=0.3)
+        ax.plot([x1, x], [y1, y1], "k", lw=0.3)
+        ax.text(x - 15, (y0 + y1) / 2, text or f"{abs(y1 - y0):.0f}", ha="right", va="center", fontsize=fs,
+                rotation=90)
+
+
+def ortho(ax, which, mask=None):
+    """front: look +Y (X right, Z up); top: look -Z (X right, Y up); right: look -X (Y right... ) """
+    if which == "front":
+        return draw(ax, 0, 0, edge=True, mask=mask)
+    if which == "top":
+        return draw(ax, 0, 89.99, edge=True, mask=mask)
+    if which == "right":
+        return draw(ax, 90, 0, edge=True, mask=mask)
+
+
+pdf_path = os.path.join(OUT, "FOUP_Packer_Drawings_A3.pdf")
+NS = 4
+with PdfPages(pdf_path) as pdf:
+    # ---------------- sheet 1: GA three views
+    fig = sheet("GENERAL ARRANGEMENT - FRONT / TOP / RIGHT", 1, NS)
+    axF = fig.add_axes([0.04, 0.10, 0.40, 0.52])
+    ortho(axF, "front")
+    # front view coords: x->X, y->Z
+    dim(axF, (0, ZF), (W, ZF), -140, f"{W:.0f} (frame)")
+    dim(axF, (0, 0), (0, ZF + H), -120, f"{ZF + H:.0f} frame top", horiz=False)
+    dim(axF, (W, 0), (W, meta['Z_LP']), 160, f"{meta['Z_LP']:.0f} load-port (SEMI E15.1)", horiz=False)
+    axF.set_ylim(-250, ZF + H + 450)
+    axF.set_xlim(-300, W + 350)
+    axF.set_title("FRONT VIEW (operator side)", fontsize=9)
+
+    axT = fig.add_axes([0.04, 0.63, 0.40, 0.33])
+    no_ffu = ~np.all(np.abs(C[:, :3] - 0.92) < 0.03, axis=1)
+    ortho(axT, "top", mask=no_ffu)
+    dim(axT, (0, D), (W, D), 120, f"{W:.0f}")
+    dim(axT, (0, 0), (0, D), -120, f"{D:.0f}", horiz=False)
+    rx, ry = meta["ROBOT"]
+    axT.add_patch(Circle((rx, ry), meta["robot_reach"], fill=False, ls="--", lw=0.7, color="red"))
+    axT.text(rx + 40, ry + 40, "CRX-20iA/L reach R1418", color="red", fontsize=7)
+    axT.set_xlim(-300, W + 300)
+    axT.set_ylim(-250, D + 300)
+    axT.set_title("TOP VIEW (FFUs removed for clarity)", fontsize=9)
+
+    axR = fig.add_axes([0.47, 0.20, 0.25, 0.52])
+    ortho(axR, "right")
+    axR.set_title("RIGHT VIEW", fontsize=9)
+
+    notes = fig.add_axes([0.74, 0.14, 0.24, 0.82])
+    notes.axis("off")
+    txt = (
+        "STATIONS\n"
+        " 1  Input load port, kinematic plate @ Z900, 3 pins\n"
+        "    RFID (Omron V640 / Brooks), 3x placement sensors\n"
+        " 2  Cobot FANUC CRX-20iA/L on steel pedestal\n"
+        "    (pedestal floor-anchored, NOT on 2020 frame)\n"
+        " 3  EOAT: SCHUNK PGN-plus-P 125 + top-flange\n"
+        "    hook fingers + 2 bag vacuum cups\n"
+        " 4  Bag magazine (MBB moisture-barrier bags)\n"
+        " 5  Bag well 520x460, Z-lift ballscrew + V90 servo\n"
+        "    bag opening: SMC MXQ slides + ZP cups\n"
+        " 6  Impulse sealer 640 jaws, ROPEX RES controller\n"
+        "    vacuum + N2 purge nozzle\n"
+        " 7  Pusher SMC CY3B rodless -> output conveyor\n"
+        " 8  Output conveyor Interroll EC5000 24V MDR\n"
+        " 9  Label print&apply (Zebra ZE511) + verifier\n"
+        "10  Control cabinet 600x600x250, S7-1200 PLC\n"
+        "11  Robot controller R-30iB Mini Plus\n"
+        "12  2x FFU 1175x575 (mini-environment)\n"
+        "13  Safety: light curtain, E-stops, door locks\n\n"
+        "FRAME\n"
+        " 2020 B-type slot-6 Al profile, 67.7 m, 79 pcs\n"
+        " Bed: doubled 2020 + 10 mm tooling plate\n"
+        " Guards: 6 mm anti-static PC, lower: 3 mm ACM\n"
+        " Feet: M12 levelling feet + seismic anchors\n\n"
+        "NOTES\n"
+        " - Purchased parts are envelopes: replace with\n"
+        "   vendor STEP before release.\n"
+        " - Verify FOUP/FOSB dims vs carrier datasheet\n"
+        "   (design envelope 426x355x338, 9 kg max).\n"
+        " - Robot payload check: FOUP 9 + EOAT 3.5 kg\n"
+        "   = 12.5 kg < 20 kg rated (CRX-20iA/L).\n"
+        " - Risk assessment ISO 12100 / ISO 10218-2,\n"
+        "   SEMI S2 / S8 before handover.\n"
+    )
+    notes.text(0, 1, txt, va="top", family="monospace", fontsize=7.2)
+    pdf.savefig(fig)
+    plt.close(fig)
+
+    # ---------------- sheet 2: isometric
+    fig = sheet("ISOMETRIC VIEWS (shaded)", 2, NS)
+    ax1 = fig.add_axes([0.02, 0.13, 0.52, 0.85])
+    ax1.imshow(plt.imread(os.path.join(OUT, "render_iso_front.png"))); ax1.axis("off")
+    ax1.set_title("ISO FRONT-LEFT", fontsize=9)
+    ax2 = fig.add_axes([0.52, 0.30, 0.46, 0.68])
+    ax2.imshow(plt.imread(os.path.join(OUT, "render_iso_rear.png"))); ax2.axis("off")
+    ax2.set_title("ISO REAR-RIGHT (service side)", fontsize=9)
+    pdf.savefig(fig)
+    plt.close(fig)
+
+    # ---------------- sheet 3: frame only + cut list
+    fig = sheet("FRAME 2020 PROFILE - VIEWS & CUT LIST", 3, NS)
+    a = fig.add_axes([0.02, 0.40, 0.34, 0.56])
+    a.imshow(plt.imread(os.path.join(OUT, "render_frame_iso.png"))); a.axis("off")
+    a.set_title("FRAME ISO", fontsize=9)
+    a = fig.add_axes([0.36, 0.45, 0.30, 0.50])
+    draw(a, 0, 0, edge=True, mask=frame_mask)
+    a.set_title("FRAME FRONT", fontsize=9)
+    a = fig.add_axes([0.66, 0.45, 0.32, 0.50])
+    draw(a, 0, 89.99, edge=True, mask=frame_mask)
+    a.set_title("FRAME TOP", fontsize=9)
+    rows = list(csv.reader(open(os.path.join(OUT, "cut_list.csv"))))
+    t = fig.add_axes([0.03, 0.13, 0.55, 0.26])
+    t.axis("off")
+    body = [r[:2] + [r[2][:22]] for r in rows[1:] if len(r) >= 3]
+    tbl = t.table(cellText=body, colLabels=["Length mm", "Qty", "Profile"], loc="upper left",
+                  colWidths=[0.2, 0.1, 0.5])
+    tbl.auto_set_font_size(False)
+    tbl.set_fontsize(7)
+    t.text(0, -0.05, f"TOTAL {rows[-1][1]} m, {rows[-1][3]} members. Per-member positions: cut_list_detail.csv",
+           fontsize=7, transform=t.transAxes)
+    hw = fig.add_axes([0.60, 0.13, 0.38, 0.30])
+    hw.axis("off")
+    hw.text(0, 1, (
+        "FRAME HARDWARE (per joint type)\n"
+        " Corner joints: 2020 die-cast corner bracket +\n"
+        "   2x M5x10 BHCS + 2x M5 drop-in/roll-in T-nut\n"
+        " Butt joints (rings to posts): end-tap M5 + access\n"
+        "   hole d7 or anchor connector\n"
+        " Bed: add 2020 gusset plates 4x at each bed corner\n"
+        " Panels: 6 mm PC in 2020 slot via panel gasket\n"
+        "   (or 3 mm PC + panel holders)\n"
+        " Grounding: star washers / grounding T-nut each\n"
+        "   member; frame bonded to PE (SEMI S2 / IEC 60204)\n\n"
+        "STIFFNESS NOTE\n"
+        " 2020 is used for guarding, bed & fixtures only.\n"
+        " Cobot reaction loads go to the floor through the\n"
+        " separate steel pedestal. Keep bed spans <= 600 mm\n"
+        " and add X-bracing to back/side bays if the fab\n"
+        " requires seismic qualification (SEMI S2 sec.17)."), va="top", family="monospace", fontsize=7.2)
+    pdf.savefig(fig)
+    plt.close(fig)
+
+    # ---------------- sheet 4: fab footprint & utilities
+    fig = sheet("FAB FOOTPRINT, CLEARANCES & UTILITIES", 4, NS)
+    a = fig.add_axes([0.05, 0.14, 0.55, 0.82])
+    a.set_aspect("equal")
+    a.add_patch(Rectangle((0, 0), W, D, fill=True, fc=(0.92, 0.94, 0.97), ec="k", lw=1.2))
+    for p in meta["parts"]:
+        if p["group"] in ("frame", "guard", "skin", "feet", "ffu", "foup"):
+            continue
+        x0, y0, _, x1, y1, _ = p["bbox"]
+        a.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, lw=0.4, ec=p["color"][:3]))
+    # service zones
+    a.add_patch(Rectangle((0, -800), W, 800, fill=False, hatch="//", ec="tab:green", lw=0.6))
+    a.text(W / 2, -400, "OPERATOR / AGV / PGV ACCESS ZONE  800", ha="center", fontsize=8, color="tab:green",
+           bbox=dict(fc="white", ec="none"))
+    a.add_patch(Rectangle((0, D), W, 700, fill=False, hatch="\\\\", ec="tab:orange", lw=0.6))
+    a.text(W / 2, D + 350, "SERVICE ZONE (cabinet & robot ctrl doors) 700", ha="center", fontsize=8,
+           color="tab:orange", bbox=dict(fc="white", ec="none"))
+    a.add_patch(Rectangle((-500, 0), 500, D, fill=False, hatch="..", ec="gray", lw=0.5))
+    a.text(-250, D / 2, "SIDE ACCESS 500", rotation=90, ha="center", va="center", fontsize=8)
+    rx, ry = meta["ROBOT"]
+    a.add_patch(Circle((rx, ry), meta["robot_reach"], fill=False, ls="--", color="red", lw=0.8))
+    lx, ly = meta["LP"]
+    a.plot(lx, ly, "k+", ms=12)
+    a.text(lx + 30, ly - 60, "LOAD PORT\nkinematic centre\n(OHT drop point)", fontsize=7)
+    wx, wy = meta["WELL"]
+    a.text(wx - 120, wy, "BAG WELL", fontsize=7)
+    a.text(1250, 250, "OUTPUT\nCONVEYOR", fontsize=7)
+    a.text(rx + 20, ry - 80, "ROBOT\npedestal\n4x M16 anchors", fontsize=7)
+    # utility drops
+    util = [("POWER 1ph 230VAC 32A / 3ph 400V (robot 1ph)", 150, D - 40),
+            ("CDA 0.5-0.6 MPa, 1/2\"", 1300, D - 40),
+            ("PN2 0.2 MPa, 1/4\"", 1450, D - 40),
+            ("PCW not required", 1650, D - 120),
+            ("Exhaust (vac pump) 1/2\"", 1600, D - 40),
+            ("LAN (MES / SECS-GEM)", 450, D - 40)]
+    for i, (s, x, y) in enumerate(util):
+        a.plot(x, y, "s", color="tab:blue", ms=9)
+        a.text(x, y, f"U{i + 1}", fontsize=6, color="white", ha="center", va="center", weight="bold")
+        a.text(-780, -1000 - i * 0, "", fontsize=1)
+    a.text(W + 60, D - 40, "\n".join(f"U{i + 1}  {u[0]}" for i, u in enumerate(util)), fontsize=6.5,
+           color="tab:blue", va="top")
+    dim(a, (0, -800), (W, -800), -120, f"{W:.0f}")
+    dim(a, (0, 0), (0, D), -650, f"{D:.0f}", horiz=False)
+    a.set_xlim(-800, W + 1100)
+    a.set_ylim(-1100, D + 900)
+    a.axis("off")
+    a.set_title("TOP - FOOTPRINT (overall incl. HMI arm & guards: 1813 x 1495)", fontsize=9)
+    n = fig.add_axes([0.62, 0.14, 0.36, 0.82])
+    n.axis("off")
+    n.text(0, 1, (
+        "FAB INTERFACE DATA\n"
+        f" Frame W x D x H        : {W:.0f} x {D:.0f} x {ZF + H:.0f} (+FFU 280)\n"
+        " Overall height          : 2360 incl. FFU, 2620 incl. tower\n"
+        " Est. machine mass       : ~520 kg (robot 41, pedestal 150)\n"
+        " Floor load              : < 600 kg/m2 avg; pedestal\n"
+        "                           point load verify w/ fab civil\n"
+        " Load port height        : 900 (SEMI E15.1)\n"
+        " OHT access              : open top over load port when\n"
+        "                           FFU #1 moved / hatch (option)\n"
+        " Cleanliness             : ISO 14644-1 class 5 inside\n"
+        "                           (2x FFU, H14/ULPA), +5..+10 Pa\n"
+        " ESD                     : static-dissipative PC panels,\n"
+        "                           ionizer bar over bag well (opt)\n"
+        " Power                   : 230 VAC 1ph 50/60 Hz, 3.5 kVA\n"
+        " CDA                     : 0.5-0.6 MPa, ~150 NL/min peak\n"
+        " N2 (purge/backfill)     : 0.2 MPa, ~50 NL/cycle\n"
+        " Vacuum                  : on-board pump/ejector\n"
+        " Network                 : PROFINET internal; MES via\n"
+        "                           OPC UA or SECS/GEM (E30/E87)\n"
+        " Cycle time target       : 60-90 s/carrier (40-60 UPH)\n\n"
+        "PROCESS SEQUENCE\n"
+        " 1 Carrier placed on load port (OHT / AGV / manual)\n"
+        " 2 Placement OK + RFID/barcode read, MES check-in\n"
+        " 3 Robot picks bag from magazine -> drapes in well\n"
+        " 4 Well vacuum cups open bag mouth\n"
+        " 5 Robot picks carrier (top flange) -> lowers into bag\n"
+        " 6 Z-lift supports carrier, gripper releases, retracts\n"
+        " 7 Bag mouth gathered; nozzle in; vacuum -> N2 purge\n"
+        "   (n cycles) -> final vacuum level\n"
+        " 8 Impulse seal (heat 1.5 s / cool 3 s), nozzle out\n"
+        " 9 Z-lift raises pack; pusher -> output conveyor\n"
+        "10 Label print & apply, barcode verify, MES report\n"
+        "11 Pack waits at conveyor end for AGV / operator\n"), va="top", family="monospace", fontsize=7.3)
+    pdf.savefig(fig)
+    plt.close(fig)
+print("pdf:", pdf_path)
+
+# ---------------------------------------------------------------- DXF
+doc = ezdxf.new("R2010", setup=True)
+doc.units = ezdxf.units.MM
+msp = doc.modelspace()
+for lay, col in (("FRAME_2020", 8), ("EQUIPMENT", 5), ("ROBOT_REACH", 1), ("SERVICE_ZONE", 3), ("TEXT", 7),
+                 ("FOOTPRINT", 7)):
+    doc.layers.add(lay, color=col)
+
+
+def rect(x0, y0, x1, y1, layer, ox=0, oy=0):
+    msp.add_lwpolyline([(x0 + ox, y0 + oy), (x1 + ox, y0 + oy), (x1 + ox, y1 + oy), (x0 + ox, y1 + oy)],
+                       close=True, dxfattribs={"layer": layer})
+
+
+views = {"TOP": (0, 0, 0, 1), "FRONT": (0, -2900, 0, 2), "RIGHT": (2600, -2900, 1, 2)}
+for vname, (ox, oy, ia, ib) in views.items():
+    msp.add_text(f"{vname} VIEW", dxfattribs={"layer": "TEXT", "height": 40}).set_placement(
+        (ox, oy + (D + 150 if vname == "TOP" else ZF + H + 450)))
+    for p in meta["parts"]:
+        b = p["bbox"]
+        lo, hi = b[:3], b[3:]
+        layer = "FRAME_2020" if p["group"] == "frame" else "EQUIPMENT"
+        if p["group"] in ("guard", "skin"):
+            continue
+        rect(lo[ia], lo[ib], hi[ia], hi[ib], layer, ox, oy)
+rx, ry = meta["ROBOT"]
+msp.add_circle((rx, ry), meta["robot_reach"], dxfattribs={"layer": "ROBOT_REACH"})
+rect(0, -800, W, 0, "SERVICE_ZONE")
+rect(0, D, W, D + 700, "SERVICE_ZONE")
+rect(0, 0, W, D, "FOOTPRINT")
+msp.add_text(f"{DWG_NO} REV {REV} - AUTO FOUP PACKER - units mm", dxfattribs={"layer": "TEXT", "height": 50}
+             ).set_placement((0, -1100))
+doc.saveas(os.path.join(OUT, "FOUP_Packer_layout.dxf"))
+print("dxf done")

@@ -1,0 +1,207 @@
+// =====================================================================
+//  AUTO FOUP / FOSB PACKER  -  S7-1200 (TIA Portal V18+) external source
+//  File 1/2 : data types + reusable function blocks
+//  Import: Project tree > PLC > External source files > Add new external
+//          file > select this file > right-click > Generate blocks from source
+//  Order : import AFP_Types_and_Blocks.scl first, then AFP_Main.scl
+//  Tags  : import ../electrical/plc_tags_TIA.csv into a PLC tag table
+//          (TIA expects .xlsx: open the CSV in Excel, save as the TIA template)
+// =====================================================================
+
+TYPE "UDT_Recipe"
+VERSION : 0.1
+   STRUCT
+      Name           : String[24] := 'DEFAULT_MBB';
+      BagType        : Int := 1;          // 1 = MBB Al-laminate 650x800, 2 = PE inner bag
+      DoubleBag      : Bool := FALSE;     // pre-nested bag-in-bag from magazine (inner PE + outer MBB)
+      PurgeCycles    : Int := 2;          // vacuum -> N2 cycles
+      VacSetpoint_kPa: Real := -60.0;     // gauge, end of each evacuation
+      VacFinal_kPa   : Real := -40.0;     // gauge, final level before seal (soft pack)
+      N2Fill_kPa     : Real := -5.0;      // gauge, end of each N2 fill
+      VacTimeout_s   : Real := 20.0;
+      N2Timeout_s    : Real := 10.0;
+      SealHeat_ms    : Int := 1500;       // ROPEX impulse heat time (if time-controlled)
+      SealCool_ms    : Int := 3000;       // jaws stay closed while cooling
+      SealTemp_C     : Real := 180.0;     // ROPEX setpoint (set on RES front / analog)
+      LiftReceive_mm : Real := 360.0;     // Z position to receive carrier from robot
+      LiftSeal_mm    : Real := 300.0;     // Z position during sealing
+      LiftEject_mm   : Real := 470.0;     // Z position: pack bottom level with conveyor
+      LiftSpeed_mms  : Real := 120.0;
+      LabelEnable    : Bool := TRUE;
+      VerifyBarcode  : Bool := TRUE;
+   END_STRUCT;
+END_TYPE
+
+TYPE "UDT_Stats"
+VERSION : 0.1
+   STRUCT
+      Good          : DInt;
+      Rejected      : DInt;
+      LastCycle_s   : Real;
+      AvgCycle_s    : Real;
+      CarrierID     : String[20];
+   END_STRUCT;
+END_TYPE
+
+// ---------------------------------------------------------------------
+//  FB_Cylinder : double-acting cylinder with two reed switches,
+//  monitoring time, manual mode and alarm output.
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_Cylinder"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      CmdExtend   : Bool;      // auto command (level)
+      CmdRetract  : Bool;
+      ManExtend   : Bool;      // HMI manual buttons (edge)
+      ManRetract  : Bool;
+      ManualMode  : Bool;
+      FbExtended  : Bool;
+      FbRetracted : Bool;
+      Timeout     : Time := T#3S;
+      Reset       : Bool;
+      SafeOK      : Bool;      // valve power present
+   END_VAR
+   VAR_OUTPUT
+      Extend      : Bool;      // solenoid A
+      Retract     : Bool;      // solenoid B
+      IsExtended  : Bool;
+      IsRetracted : Bool;
+      Alarm       : Bool;
+   END_VAR
+   VAR
+      wantExt     : Bool;
+      tonExt      : TON_TIME;
+      tonRet      : TON_TIME;
+   END_VAR
+BEGIN
+   IF #ManualMode THEN
+      IF #ManExtend THEN #wantExt := TRUE; END_IF;
+      IF #ManRetract THEN #wantExt := FALSE; END_IF;
+   ELSE
+      IF #CmdExtend AND NOT #CmdRetract THEN #wantExt := TRUE;
+      ELSIF #CmdRetract THEN #wantExt := FALSE;
+      END_IF;
+   END_IF;
+
+   #Extend := #wantExt AND #SafeOK AND NOT #Alarm;
+   #Retract := NOT #wantExt AND #SafeOK AND NOT #Alarm;
+
+   #IsExtended := #FbExtended AND NOT #FbRetracted;
+   #IsRetracted := #FbRetracted AND NOT #FbExtended;
+
+   #tonExt(IN := #wantExt AND #SafeOK AND NOT #IsExtended, PT := #Timeout);
+   #tonRet(IN := NOT #wantExt AND #SafeOK AND NOT #IsRetracted, PT := #Timeout);
+   IF #tonExt.Q OR #tonRet.Q THEN
+      #Alarm := TRUE;
+   END_IF;
+   IF #Reset THEN
+      #Alarm := FALSE;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// ---------------------------------------------------------------------
+//  FB_ZLift : wrapper around a TO_PositioningAxis (SINAMICS V90 PN,
+//  telegram 3).  Create the technology object "Axis_ZLift" in TIA:
+//  leadscrew 10 mm/rev, SW limits 0..500 mm, homing on ref cam (active).
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_ZLift"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Enable     : Bool;
+      DoHome     : Bool;           // edge
+      DoMove     : Bool;           // edge
+      Target_mm  : Real;
+      Speed_mms  : Real := 100.0;
+      JogUp      : Bool;
+      JogDown    : Bool;
+      Reset      : Bool;
+   END_VAR
+   VAR_IN_OUT
+      Axis       : TO_PositioningAxis;
+   END_VAR
+   VAR_OUTPUT
+      Ready      : Bool;
+      Homed      : Bool;
+      InPos      : Bool;
+      Busy       : Bool;
+      Pos_mm     : Real;
+      Error      : Bool;
+      ErrorID    : Word;
+   END_VAR
+   VAR
+      mcPower    : MC_POWER;
+      mcHome     : MC_HOME;
+      mcMove     : MC_MOVEABSOLUTE;
+      mcJog      : MC_MOVEJOG;
+      mcReset    : MC_RESET;
+      lastTarget : Real;
+   END_VAR
+BEGIN
+   #mcPower(Axis := #Axis, Enable := #Enable, StartMode := 1, StopMode := 0);
+   #mcReset(Axis := #Axis, Execute := #Reset);
+   #mcHome(Axis := #Axis, Execute := #DoHome AND #mcPower.Status, Mode := 3);
+   #mcMove(Axis := #Axis, Execute := #DoMove AND #mcPower.Status AND #Axis.StatusBits.HomingDone,
+           Position := #Target_mm, Velocity := #Speed_mms);
+   #mcJog(Axis := #Axis, JogForward := #JogUp, JogBackward := #JogDown, Velocity := 20.0);
+
+   #Ready := #mcPower.Status AND NOT #Axis.StatusBits.Error;
+   #Homed := #Axis.StatusBits.HomingDone;
+   #Pos_mm := #Axis.ActualPosition;
+   #Busy := #mcMove.Busy OR #mcHome.Busy OR #mcJog.Busy;
+   #InPos := #Homed AND NOT #Busy AND ABS(#Axis.ActualPosition - #Target_mm) < 0.5;
+   #Error := #mcPower.Error OR #mcHome.Error OR #mcMove.Error OR #Axis.StatusBits.Error;
+   IF #mcMove.Error THEN #ErrorID := #mcMove.ErrorID;
+   ELSIF #mcHome.Error THEN #ErrorID := #mcHome.ErrorID;
+   ELSIF #mcPower.Error THEN #ErrorID := #mcPower.ErrorID;
+   END_IF;
+END_FUNCTION_BLOCK
+
+// ---------------------------------------------------------------------
+//  FB_Robot : job handshake with FANUC R-30iB Mini Plus over PROFINET.
+//  Robot side (TP / KAREL): wait R_Start rising edge, read job number
+//  from GI[1] (mapped to QB201), run job, echo job number on GO[1],
+//  pulse JobDone until R_Start goes low.
+// ---------------------------------------------------------------------
+FUNCTION_BLOCK "FB_Robot"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Request    : Bool;        // level: keep TRUE until Done
+      JobNo      : Byte;
+      RobReady   : Bool;
+      RobBusy    : Bool;
+      RobDone    : Bool;
+      RobEcho    : Byte;
+      RobAlarm   : Bool;
+      Timeout    : Time := T#60S;
+   END_VAR
+   VAR_OUTPUT
+      Start      : Bool;
+      JobOut     : Byte;
+      Done       : Bool;
+      Error      : Bool;
+   END_VAR
+   VAR
+      step       : Int;
+      tmo        : TON_TIME;
+   END_VAR
+BEGIN
+   IF NOT #Request THEN
+      #step := 0; #Start := FALSE; #Done := FALSE;
+   END_IF;
+   CASE #step OF
+      0:  IF #Request AND #RobReady AND NOT #RobBusy THEN
+             #JobOut := #JobNo; #step := 10;
+          END_IF;
+      10: #Start := TRUE;
+          IF #RobBusy THEN #step := 20; END_IF;
+      20: IF #RobDone AND #RobEcho = #JobOut THEN
+             #Start := FALSE; #Done := TRUE; #step := 30;
+          END_IF;
+      30: ;  // stay done until Request removed
+   END_CASE;
+   #tmo(IN := #Request AND NOT #Done, PT := #Timeout);
+   #Error := #tmo.Q OR #RobAlarm;
+END_FUNCTION_BLOCK

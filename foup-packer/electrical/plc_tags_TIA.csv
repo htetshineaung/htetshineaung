@@ -1,0 +1,103 @@
+Name;Path;Data Type;Logical Address;Comment
+LP_Present;IO_CPU 12;Bool;%I0.0;Load port: carrier present
+LP_Placed1;IO_CPU 12;Bool;%I0.1;Load port: placement pin 1
+LP_Placed2;IO_CPU 12;Bool;%I0.2;Load port: placement pin 2
+LP_Placed3;IO_CPU 12;Bool;%I0.3;Load port: placement pin 3
+MAG_BagPresent;IO_CPU 12;Bool;%I0.4;Bag magazine: bags present
+MAG_BagLow;IO_CPU 12;Bool;%I0.5;Bag magazine: low level (<5)
+WELL_BagDetect;IO_CPU 12;Bool;%I0.6;Bag well: bag mouth detected
+WELL_CarrierIn;IO_CPU 12;Bool;%I0.7;Bag well: carrier in well
+PUSH_Retracted;IO_CPU 12;Bool;%I1.0;Pusher retracted
+PUSH_Extended;IO_CPU 12;Bool;%I1.1;Pusher extended
+CONV_Infeed;IO_CPU 12;Bool;%I1.2;Conveyor infeed occupied
+CONV_End;IO_CPU 12;Bool;%I1.3;Conveyor end / unload position
+SEAL_JawOpen;IO_CPU 12;Bool;%I1.4;Sealer jaws open
+SEAL_JawClosed;IO_CPU 12;Bool;%I1.5;Sealer jaws closed
+NOZ_Retracted;IO_SM1221;Bool;%I2.0;Vac/N2 nozzle retracted
+NOZ_Extended;IO_SM1221;Bool;%I2.1;Vac/N2 nozzle in bag
+BOA_Retracted;IO_SM1221;Bool;%I2.2;Bag opener A retracted
+BOA_Extended;IO_SM1221;Bool;%I2.3;Bag opener A extended
+BOB_Retracted;IO_SM1221;Bool;%I2.4;Bag opener B retracted
+BOB_Extended;IO_SM1221;Bool;%I2.5;Bag opener B extended
+CLAMP_Open;IO_SM1221;Bool;%I2.6;Bag-mouth gather clamp open
+CLAMP_Closed;IO_SM1221;Bool;%I2.7;Bag-mouth gather clamp closed
+WELL_CupVacOK;IO_SM1221;Bool;%I3.0;Bag opener cups vacuum OK
+ROPEX_AlarmNC;IO_SM1221;Bool;%I3.1;ROPEX sealer controller OK (NC alarm)
+ROPEX_Ready;IO_SM1221;Bool;%I3.2;ROPEX ready / calibrated
+LBL_Ready;IO_SM1221;Bool;%I3.3;Label applicator ready
+LBL_Done;IO_SM1221;Bool;%I3.4;Label applied (tamp home)
+LBL_Error;IO_SM1221;Bool;%I3.5;Label printer/applicator error
+CDA_PressOK;IO_SM1221;Bool;%I3.6;CDA pressure >= 0.45 MPa
+N2_PressOK;IO_SM1221;Bool;%I3.7;N2 pressure >= 0.15 MPa
+SAF_OK;IO_SM1221;Bool;%I4.0;Safety controller: all safety OK (status)
+SAF_DoorsLocked;IO_SM1221;Bool;%I4.1;Service doors closed & locked
+SAF_CurtainClear;IO_SM1221;Bool;%I4.2;Load-port light curtain clear
+PB_Start;IO_SM1221;Bool;%I4.3;Push button START (green, lit)
+PB_Stop;IO_SM1221;Bool;%I4.4;Push button STOP (NC)
+PB_Reset;IO_SM1221;Bool;%I4.5;Push button RESET (blue, lit)
+SW_Auto;IO_SM1221;Bool;%I4.6;Mode selector AUTO
+SW_Manual;IO_SM1221;Bool;%I4.7;Mode selector MANUAL
+CONV_Err1;IO_SM1221;Bool;%I5.0;MDR zone 1 error
+CONV_Err2;IO_SM1221;Bool;%I5.1;MDR zone 2 error
+FFU1_Alarm;IO_SM1221;Bool;%I5.2;FFU 1 alarm (NC)
+FFU2_Alarm;IO_SM1221;Bool;%I5.3;FFU 2 alarm (NC)
+CAB_TempOK;IO_SM1221;Bool;%I5.4;Cabinet thermostat OK
+PSU_DCOK;IO_SM1221;Bool;%I5.5;24V PSUs DC-OK + CBM no trip
+ION_Alarm;IO_SM1221;Bool;%I5.6;Ionizer alarm
+SPARE_I57;IO_SM1221;Bool;%I5.7;spare
+TWR_Red;IO_CPU 12;Bool;%Q0.0;Signal tower red
+TWR_Amber;IO_CPU 12;Bool;%Q0.1;Signal tower amber
+TWR_Green;IO_CPU 12;Bool;%Q0.2;Signal tower green
+TWR_Buzzer;IO_CPU 12;Bool;%Q0.3;Signal tower buzzer
+LMP_Start;IO_CPU 12;Bool;%Q0.4;START button lamp
+LMP_Reset;IO_CPU 12;Bool;%Q0.5;RESET button lamp
+ROPEX_Start;IO_CPU 12;Bool;%Q0.6;ROPEX START (heat impulse)
+ROPEX_Reset;IO_CPU 12;Bool;%Q0.7;ROPEX RESET
+DOOR_LockReq;IO_CPU 12;Bool;%Q1.0;Request guard locking (AZM201)
+ION_On;IO_CPU 12;Bool;%Q1.1;Ionizer ON
+CONV_Z1_Run;IO_SM1222;Bool;%Q2.0;MDR zone 1 run
+CONV_Z1_Dir;IO_SM1222;Bool;%Q2.1;MDR zone 1 direction
+CONV_Z2_Run;IO_SM1222;Bool;%Q2.2;MDR zone 2 run
+CONV_Z2_Dir;IO_SM1222;Bool;%Q2.3;MDR zone 2 direction
+LBL_Start;IO_SM1222;Bool;%Q2.4;Label print & apply start
+LBL_Reset;IO_SM1222;Bool;%Q2.5;Label applicator reset
+LP_LED_Load;IO_SM1222;Bool;%Q2.6;Load port LED: READY TO LOAD
+LP_LED_Busy;IO_SM1222;Bool;%Q2.7;Load port LED: BUSY / DO NOT TOUCH
+FFU_Enable;IO_SM1222;Bool;%Q3.0;FFU enable (via relay -K71)
+CAB_Light;IO_SM1222;Bool;%Q3.1;Cell LED light
+SPARE_Q32;IO_SM1222;Bool;%Q3.2;spare
+SPARE_Q33;IO_SM1222;Bool;%Q3.3;spare
+AI_NozzleVac;IO_SM1231;Int;%IW96;Nozzle/bag pressure -101..0 kPa (1-5 V)
+AI_N2Flow;IO_SM1231;Int;%IW98;N2 flow 0-50 L/min (1-5 V)
+AI_SealTemp;IO_SM1231;Int;%IW100;ROPEX actual temperature 0-10 V
+AI_CDAPress;IO_SM1231;Int;%IW102;CDA pressure 0-1 MPa (1-5 V)
+Y_BOA_Ext;IO_SMC EX;Bool;%Q100.0;Bag opener A extend
+Y_BOA_Ret;IO_SMC EX;Bool;%Q100.1;Bag opener A retract
+Y_BOB_Ext;IO_SMC EX;Bool;%Q100.2;Bag opener B extend
+Y_BOB_Ret;IO_SMC EX;Bool;%Q100.3;Bag opener B retract
+Y_CupVac;IO_SMC EX;Bool;%Q100.4;Bag opener cups vacuum (ZK2 supply)
+Y_CupBlow;IO_SMC EX;Bool;%Q100.5;Bag opener cups blow-off
+Y_Clamp_Close;IO_SMC EX;Bool;%Q100.6;Bag gather clamp close
+Y_Clamp_Open;IO_SMC EX;Bool;%Q100.7;Bag gather clamp open
+Y_Noz_Ext;IO_SMC EX;Bool;%Q101.0;Nozzle extend
+Y_Noz_Ret;IO_SMC EX;Bool;%Q101.1;Nozzle retract
+Y_NozVac;IO_SMC EX;Bool;%Q101.2;Nozzle vacuum (ZH ejector)
+Y_NozN2;IO_SMC EX;Bool;%Q101.3;Nozzle N2 purge
+Y_Jaw_Close;IO_SMC EX;Bool;%Q101.4;Sealer jaws close
+Y_Jaw_Open;IO_SMC EX;Bool;%Q101.5;Sealer jaws open
+Y_Push_Ext;IO_SMC EX;Bool;%Q101.6;Pusher extend
+Y_Push_Ret;IO_SMC EX;Bool;%Q101.7;Pusher retract
+R_Enable;Robot_IF;Bool;%Q200.0;PLC->Robot: enable / UOP *IMSTP,*HOLD,*SFSPD
+R_Start;Robot_IF;Bool;%Q200.1;PLC->Robot: cycle start (rising edge)
+R_Reset;Robot_IF;Bool;%Q200.2;PLC->Robot: fault reset
+R_Pause;Robot_IF;Bool;%Q200.3;PLC->Robot: hold
+R_JobNo;Robot_IF;Byte;%QB201;PLC->Robot: job number (1 bag, 2 carrier, 3 home, 9 maint.)
+R_Ready;Robot_IF;Bool;%I200.0;Robot->PLC: ready for job (CMDENBL)
+R_Busy;Robot_IF;Bool;%I200.1;Robot->PLC: job running
+R_JobDone;Robot_IF;Bool;%I200.2;Robot->PLC: job done (echo in IB201)
+R_AtHome;Robot_IF;Bool;%I200.3;Robot->PLC: at home position (DCS ref pos)
+R_InLPZone;Robot_IF;Bool;%I200.4;Robot->PLC: TCP in load-port zone
+R_InWellZone;Robot_IF;Bool;%I200.5;Robot->PLC: TCP in bag-well zone
+R_GripClosed;Robot_IF;Bool;%I200.6;Robot->PLC: gripper closed & carrier detected
+R_Alarm;Robot_IF;Bool;%I200.7;Robot->PLC: robot fault
+R_JobEcho;Robot_IF;Byte;%IB201;Robot->PLC: finished job number

@@ -1,0 +1,453 @@
+"""
+Electrical design generator for the Auto FOUP Packer.
+
+The I/O list below is the single source of truth. Running this script writes:
+  io_map.csv                 every I/O point: address, tag, device, terminal, wire no.
+  plc_tags_TIA.csv           tag table (Name;Path;DataType;LogicalAddress;Comment)
+  FOUP_Packer_Electrical_A3.pdf
+        1  Power distribution (230 VAC single line)
+        2  24 VDC distribution & protection
+        3  Safety circuit (PNOZmulti 2)
+        4  Network topology (PROFINET / Ethernet)
+        5+ PLC I/O wiring sheets (generated from the I/O list)
+        last  Cabinet layout (DIN rails, ducts) 600x600
+Device tags follow IEC 81346 style: =CELL+CAB-A1 (PLC), -Q (breakers),
+-T (PSU), -K (relays/safety), -X (terminals), -B (sensors), -Y (valves).
+"""
+import csv
+import datetime
+import os
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATE = datetime.date.today().isoformat()
+
+# ------------------------------------------------------------------- I/O list
+# (address, tag, description, device tag, device / part, signal type)
+IO = [
+    # ---- CPU 1215C DC/DC/DC onboard DI (-A1) 24 VDC sink/source, PNP sensors
+    ("%I0.0", "LP_Present", "Load port: carrier present", "-B101", "Omron E3Z-LS81 (BGS)", "DI PNP"),
+    ("%I0.1", "LP_Placed1", "Load port: placement pin 1", "-B102", "Omron EE-SX672P slot sensor", "DI PNP"),
+    ("%I0.2", "LP_Placed2", "Load port: placement pin 2", "-B103", "Omron EE-SX672P slot sensor", "DI PNP"),
+    ("%I0.3", "LP_Placed3", "Load port: placement pin 3", "-B104", "Omron EE-SX672P slot sensor", "DI PNP"),
+    ("%I0.4", "MAG_BagPresent", "Bag magazine: bags present", "-B201", "Keyence PZ-G51P", "DI PNP"),
+    ("%I0.5", "MAG_BagLow", "Bag magazine: low level (<5)", "-B202", "Keyence PZ-G51P", "DI PNP"),
+    ("%I0.6", "WELL_BagDetect", "Bag well: bag mouth detected", "-B301", "Keyence FS-N41P + FU-35FA", "DI PNP"),
+    ("%I0.7", "WELL_CarrierIn", "Bag well: carrier in well", "-B302", "Omron E3Z-LS81", "DI PNP"),
+    ("%I1.0", "PUSH_Retracted", "Pusher retracted", "-B501", "SMC D-M9PL (on CY3B)", "DI PNP"),
+    ("%I1.1", "PUSH_Extended", "Pusher extended", "-B502", "SMC D-M9PL (on CY3B)", "DI PNP"),
+    ("%I1.2", "CONV_Infeed", "Conveyor infeed occupied", "-B601", "Omron E3Z-R61 retro", "DI PNP"),
+    ("%I1.3", "CONV_End", "Conveyor end / unload position", "-B602", "Omron E3Z-R61 retro", "DI PNP"),
+    ("%I1.4", "SEAL_JawOpen", "Sealer jaws open", "-B401", "SMC D-M9PL", "DI PNP"),
+    ("%I1.5", "SEAL_JawClosed", "Sealer jaws closed", "-B402", "SMC D-M9PL", "DI PNP"),
+    # ---- SM1221 DI16 (-A2) slot 2
+    ("%I2.0", "NOZ_Retracted", "Vac/N2 nozzle retracted", "-B403", "SMC D-M9PL", "DI PNP"),
+    ("%I2.1", "NOZ_Extended", "Vac/N2 nozzle in bag", "-B404", "SMC D-M9PL", "DI PNP"),
+    ("%I2.2", "BOA_Retracted", "Bag opener A retracted", "-B303", "SMC D-M9PL (MXQ)", "DI PNP"),
+    ("%I2.3", "BOA_Extended", "Bag opener A extended", "-B304", "SMC D-M9PL (MXQ)", "DI PNP"),
+    ("%I2.4", "BOB_Retracted", "Bag opener B retracted", "-B305", "SMC D-M9PL (MXQ)", "DI PNP"),
+    ("%I2.5", "BOB_Extended", "Bag opener B extended", "-B306", "SMC D-M9PL (MXQ)", "DI PNP"),
+    ("%I2.6", "CLAMP_Open", "Bag-mouth gather clamp open", "-B307", "SMC D-M9PL", "DI PNP"),
+    ("%I2.7", "CLAMP_Closed", "Bag-mouth gather clamp closed", "-B308", "SMC D-M9PL", "DI PNP"),
+    ("%I3.0", "WELL_CupVacOK", "Bag opener cups vacuum OK", "-B309", "SMC ZSE20B-N (OUT1)", "DI PNP"),
+    ("%I3.1", "ROPEX_AlarmNC", "ROPEX sealer controller OK (NC alarm)", "-A41", "ROPEX RES-5010 ALARM out", "DI"),
+    ("%I3.2", "ROPEX_Ready", "ROPEX ready / calibrated", "-A41", "ROPEX RES-5010", "DI"),
+    ("%I3.3", "LBL_Ready", "Label applicator ready", "-A61", "Zebra ZE511 + applicator I/F", "DI"),
+    ("%I3.4", "LBL_Done", "Label applied (tamp home)", "-A61", "applicator", "DI"),
+    ("%I3.5", "LBL_Error", "Label printer/applicator error", "-A61", "applicator", "DI"),
+    ("%I3.6", "CDA_PressOK", "CDA pressure >= 0.45 MPa", "-B901", "SMC ISE20B-P", "DI PNP"),
+    ("%I3.7", "N2_PressOK", "N2 pressure >= 0.15 MPa", "-B902", "SMC ISE20B-P", "DI PNP"),
+    # ---- SM1221 DI16 (-A3) slot 3
+    ("%I4.0", "SAF_OK", "Safety controller: all safety OK (status)", "-K10", "Pilz PNOZmulti 2 m B0 O5", "DI"),
+    ("%I4.1", "SAF_DoorsLocked", "Service doors closed & locked", "-K10", "PNOZmulti status O6", "DI"),
+    ("%I4.2", "SAF_CurtainClear", "Load-port light curtain clear", "-K10", "PNOZmulti status O7", "DI"),
+    ("%I4.3", "PB_Start", "Push button START (green, lit)", "-S11", "Schneider XB5AW33B5", "DI"),
+    ("%I4.4", "PB_Stop", "Push button STOP (NC)", "-S12", "Schneider XB5AA42", "DI"),
+    ("%I4.5", "PB_Reset", "Push button RESET (blue, lit)", "-S13", "Schneider XB5AW36B5", "DI"),
+    ("%I4.6", "SW_Auto", "Mode selector AUTO", "-S14", "Schneider XB5AG03 key 3-pos", "DI"),
+    ("%I4.7", "SW_Manual", "Mode selector MANUAL", "-S14", "Schneider XB5AG03 key 3-pos", "DI"),
+    ("%I5.0", "CONV_Err1", "MDR zone 1 error", "-A51", "Interroll DriveControl 20", "DI"),
+    ("%I5.1", "CONV_Err2", "MDR zone 2 error", "-A52", "Interroll DriveControl 20", "DI"),
+    ("%I5.2", "FFU1_Alarm", "FFU 1 alarm (NC)", "-M71", "FFU EC fan alarm relay", "DI"),
+    ("%I5.3", "FFU2_Alarm", "FFU 2 alarm (NC)", "-M72", "FFU EC fan alarm relay", "DI"),
+    ("%I5.4", "CAB_TempOK", "Cabinet thermostat OK", "-B81", "Rittal SK 3110 thermostat", "DI"),
+    ("%I5.5", "PSU_DCOK", "24V PSUs DC-OK + CBM no trip", "-T1/-F20", "MEAN WELL DR-UPS / Phoenix CBM", "DI"),
+    ("%I5.6", "ION_Alarm", "Ionizer alarm", "-A73", "SMC IZS42 ionizer bar", "DI"),
+    ("%I5.7", "SPARE_I57", "spare", "", "", "DI"),
+    # ---- CPU onboard DQ (-A1)
+    ("%Q0.0", "TWR_Red", "Signal tower red", "-P1", "Patlite LR6-302WJBW", "DQ"),
+    ("%Q0.1", "TWR_Amber", "Signal tower amber", "-P1", "Patlite LR6", "DQ"),
+    ("%Q0.2", "TWR_Green", "Signal tower green", "-P1", "Patlite LR6", "DQ"),
+    ("%Q0.3", "TWR_Buzzer", "Signal tower buzzer", "-P1", "Patlite LR6", "DQ"),
+    ("%Q0.4", "LMP_Start", "START button lamp", "-S11", "", "DQ"),
+    ("%Q0.5", "LMP_Reset", "RESET button lamp", "-S13", "", "DQ"),
+    ("%Q0.6", "ROPEX_Start", "ROPEX START (heat impulse)", "-A41", "RES-5010 ST", "DQ"),
+    ("%Q0.7", "ROPEX_Reset", "ROPEX RESET", "-A41", "RES-5010 RS", "DQ"),
+    ("%Q1.0", "DOOR_LockReq", "Request guard locking (AZM201)", "-K10", "PNOZmulti I-input (lock request)", "DQ"),
+    ("%Q1.1", "ION_On", "Ionizer ON", "-A73", "SMC IZS42", "DQ"),
+    # ---- SM1222 DQ16 transistor (-A4) slot 4
+    ("%Q2.0", "CONV_Z1_Run", "MDR zone 1 run", "-A51", "DriveControl 20 START", "DQ"),
+    ("%Q2.1", "CONV_Z1_Dir", "MDR zone 1 direction", "-A51", "DriveControl 20 DIR", "DQ"),
+    ("%Q2.2", "CONV_Z2_Run", "MDR zone 2 run", "-A52", "DriveControl 20 START", "DQ"),
+    ("%Q2.3", "CONV_Z2_Dir", "MDR zone 2 direction", "-A52", "DriveControl 20 DIR", "DQ"),
+    ("%Q2.4", "LBL_Start", "Label print & apply start", "-A61", "applicator START", "DQ"),
+    ("%Q2.5", "LBL_Reset", "Label applicator reset", "-A61", "applicator RESET", "DQ"),
+    ("%Q2.6", "LP_LED_Load", "Load port LED: READY TO LOAD", "-P21", "Patlite LED", "DQ"),
+    ("%Q2.7", "LP_LED_Busy", "Load port LED: BUSY / DO NOT TOUCH", "-P22", "Patlite LED", "DQ"),
+    ("%Q3.0", "FFU_Enable", "FFU enable (via relay -K71)", "-K71", "Finder 38.51 relay", "DQ"),
+    ("%Q3.1", "CAB_Light", "Cell LED light", "-E1", "24V LED bar", "DQ"),
+    ("%Q3.2", "SPARE_Q32", "spare", "", "", "DQ"),
+    ("%Q3.3", "SPARE_Q33", "spare", "", "", "DQ"),
+    # ---- SM1231 AI4 (-A5) slot 5
+    ("%IW96", "AI_NozzleVac", "Nozzle/bag pressure -101..0 kPa (1-5 V)", "-B405", "SMC PSE543A-R06 + PSE200", "AI 0-10V"),
+    ("%IW98", "AI_N2Flow", "N2 flow 0-50 L/min (1-5 V)", "-B406", "SMC PFMB7501", "AI 0-10V"),
+    ("%IW100", "AI_SealTemp", "ROPEX actual temperature 0-10 V", "-A41", "RES-5010 analog out", "AI 0-10V"),
+    ("%IW102", "AI_CDAPress", "CDA pressure 0-1 MPa (1-5 V)", "-B901", "SMC ISE20B-P analog", "AI 0-10V"),
+    # ---- SMC EX260-SPN1 valve island (PROFINET, -A30), 32 outputs
+    ("%Q100.0", "Y_BOA_Ext", "Bag opener A extend", "-Y301", "SMC SY3220 (double)", "PN valve"),
+    ("%Q100.1", "Y_BOA_Ret", "Bag opener A retract", "-Y301", "SMC SY3220", "PN valve"),
+    ("%Q100.2", "Y_BOB_Ext", "Bag opener B extend", "-Y302", "SMC SY3220", "PN valve"),
+    ("%Q100.3", "Y_BOB_Ret", "Bag opener B retract", "-Y302", "SMC SY3220", "PN valve"),
+    ("%Q100.4", "Y_CupVac", "Bag opener cups vacuum (ZK2 supply)", "-Y303", "SMC SY3120", "PN valve"),
+    ("%Q100.5", "Y_CupBlow", "Bag opener cups blow-off", "-Y304", "SMC SY3120", "PN valve"),
+    ("%Q100.6", "Y_Clamp_Close", "Bag gather clamp close", "-Y305", "SMC SY3220", "PN valve"),
+    ("%Q100.7", "Y_Clamp_Open", "Bag gather clamp open", "-Y305", "SMC SY3220", "PN valve"),
+    ("%Q101.0", "Y_Noz_Ext", "Nozzle extend", "-Y401", "SMC SY3220", "PN valve"),
+    ("%Q101.1", "Y_Noz_Ret", "Nozzle retract", "-Y401", "SMC SY3220", "PN valve"),
+    ("%Q101.2", "Y_NozVac", "Nozzle vacuum (ZH ejector)", "-Y402", "SMC SY3120", "PN valve"),
+    ("%Q101.3", "Y_NozN2", "Nozzle N2 purge", "-Y403", "SMC VQ/VX2 N2 2-port (clean)", "PN valve"),
+    ("%Q101.4", "Y_Jaw_Close", "Sealer jaws close", "-Y404", "SMC SY3220", "PN valve"),
+    ("%Q101.5", "Y_Jaw_Open", "Sealer jaws open", "-Y404", "SMC SY3220", "PN valve"),
+    ("%Q101.6", "Y_Push_Ext", "Pusher extend", "-Y501", "SMC SY3220", "PN valve"),
+    ("%Q101.7", "Y_Push_Ret", "Pusher retract", "-Y501", "SMC SY3220", "PN valve"),
+]
+
+# robot handshake over PROFINET (FANUC R-30iB Mini Plus PROFINET I-device, 8 bytes each way)
+ROBOT_IO = [
+    ("%Q200.0", "R_Enable", "PLC->Robot: enable / UOP *IMSTP,*HOLD,*SFSPD"),
+    ("%Q200.1", "R_Start", "PLC->Robot: cycle start (rising edge)"),
+    ("%Q200.2", "R_Reset", "PLC->Robot: fault reset"),
+    ("%Q200.3", "R_Pause", "PLC->Robot: hold"),
+    ("%QB201", "R_JobNo", "PLC->Robot: job number (1 bag, 2 carrier, 3 home, 9 maint.)"),
+    ("%I200.0", "R_Ready", "Robot->PLC: ready for job (CMDENBL)"),
+    ("%I200.1", "R_Busy", "Robot->PLC: job running"),
+    ("%I200.2", "R_JobDone", "Robot->PLC: job done (echo in IB201)"),
+    ("%I200.3", "R_AtHome", "Robot->PLC: at home position (DCS ref pos)"),
+    ("%I200.4", "R_InLPZone", "Robot->PLC: TCP in load-port zone"),
+    ("%I200.5", "R_InWellZone", "Robot->PLC: TCP in bag-well zone"),
+    ("%I200.6", "R_GripClosed", "Robot->PLC: gripper closed & carrier detected"),
+    ("%I200.7", "R_Alarm", "Robot->PLC: robot fault"),
+    ("%IB201", "R_JobEcho", "Robot->PLC: finished job number"),
+]
+
+# terminal / wire numbering
+rows = []
+module_of = {}
+for addr, tag, desc, dev, part, sig in IO:
+    if addr.startswith("%I0") or addr.startswith("%I1."):
+        mod, slot = "-A1", "CPU 1215C onboard DI"
+    elif addr.startswith("%I2") or addr.startswith("%I3"):
+        mod, slot = "-A2", "SM1221 DI16 (slot 2)"
+    elif addr.startswith("%I4") or addr.startswith("%I5"):
+        mod, slot = "-A3", "SM1221 DI16 (slot 3)"
+    elif addr.startswith("%Q0") or addr.startswith("%Q1."):
+        mod, slot = "-A1", "CPU 1215C onboard DQ"
+    elif addr.startswith("%Q2") or addr.startswith("%Q3"):
+        mod, slot = "-A4", "SM1222 DQ16 (slot 4)"
+    elif addr.startswith("%IW"):
+        mod, slot = "-A5", "SM1231 AI4 (slot 5)"
+    else:
+        mod, slot = "-A30", "SMC EX260-SPN1 valve island"
+    module_of.setdefault(slot, []).append((addr, tag, desc, dev, part, sig))
+for slot, pts in module_of.items():
+    for i, (addr, tag, desc, dev, part, sig) in enumerate(pts):
+        if "valve" in sig:
+            term, wire = f"SY3000 stn {i // 2 + 1} sol {'A' if i % 2 == 0 else 'B'}", "manifold"
+        else:
+            xb = {"DI": "-X2", "DQ": "-X3", "AI": "-X4"}[sig.split()[0][:2]]
+            term = f"{xb}:{len([r for r in rows if r['terminal'].startswith(xb)]) + 1}"
+            wire = f"W{addr.strip('%').replace('.', '_')}"
+        rows.append(dict(address=addr, tag=tag, description=desc, module=slot, terminal=term, wire_no=wire,
+                         device_tag=dev, device_part=part, signal=sig))
+with open(os.path.join(HERE, "io_map.csv"), "w", newline="") as f:
+    w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+    w.writeheader()
+    w.writerows(rows)
+    for addr, tag, desc in ROBOT_IO:
+        w.writerow(dict(address=addr, tag=tag, description=desc, module="FANUC R-30iB Mini Plus PROFINET",
+                        terminal="PN", wire_no="", device_tag="-A20", device_part="FANUC PROFINET option",
+                        signal="PN robot"))
+with open(os.path.join(HERE, "plc_tags_TIA.csv"), "w", newline="") as f:
+    f.write("Name;Path;Data Type;Logical Address;Comment\n")
+    for r in rows:
+        dt = "Int" if r["address"].startswith("%IW") else "Bool"
+        f.write(f"{r['tag']};IO_{r['module'][:6].strip()};{dt};{r['address']};{r['description']}\n")
+    for addr, tag, desc in ROBOT_IO:
+        dt = "Byte" if "B" in addr[:3] else "Bool"
+        f.write(f"{tag};Robot_IF;{dt};{addr};{desc}\n")
+print("io points:", len(rows), "robot signals:", len(ROBOT_IO))
+
+
+# ------------------------------------------------------------------- drawing helpers
+def sheet(title, no, total):
+    fig = plt.figure(figsize=(16.54, 11.69))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 420)
+    ax.set_ylim(0, 297)
+    ax.axis("off")
+    ax.add_patch(Rectangle((5, 5), 410, 287, fill=False, lw=1.3))
+    ax.add_patch(Rectangle((255, 5), 160, 22, fill=False, lw=1))
+    ax.plot([255, 415], [16, 16], "k", lw=0.6)
+    ax.plot([365, 365], [5, 27], "k", lw=0.6)
+    ax.text(257, 21.5, "AUTO FOUP PACKER - ELECTRICAL", fontsize=9, weight="bold", va="center")
+    ax.text(257, 10.5, title, fontsize=8.5, va="center")
+    ax.text(367, 21.5, "DWG AFP-E01 REV A", fontsize=7.5, va="center")
+    ax.text(367, 10.5, f"SHEET {no}/{total}  {DATE}", fontsize=7.5, va="center")
+    for i in range(8):  # column grid
+        ax.text(5 + 410 / 8 * (i + 0.5), 289, str(i + 1), fontsize=6, ha="center", color="gray")
+    return fig, ax
+
+
+def blk(ax, x, y, w, h, text, fc="#eef3fb", fs=6.5, ec="k"):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4", fc=fc, ec=ec, lw=0.8))
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs)
+
+
+def line(ax, pts, color="k", lw=0.9, ls="-"):
+    xs, ys = zip(*pts)
+    ax.plot(xs, ys, color=color, lw=lw, ls=ls)
+
+
+def label(ax, x, y, t, fs=5.8, color="k", ha="left", rot=0):
+    ax.text(x, y, t, fontsize=fs, color=color, ha=ha, va="center", rotation=rot)
+
+
+io_slots = list(module_of.items())
+n_io_sheets = sum((len(p) + 15) // 16 for _, p in io_slots)
+TOTAL = 4 + n_io_sheets + 1
+pdf = PdfPages(os.path.join(HERE, "FOUP_Packer_Electrical_A3.pdf"))
+
+# ---------------- 1 power distribution
+fig, ax = sheet("POWER DISTRIBUTION 230 VAC 1~ (single line)", 1, TOTAL)
+L, Nn, PE = 255, 249, 243
+blk(ax, 12, 236, 38, 26, "FAB SUPPLY\n230 VAC 1~ 50/60 Hz\n32 A, TN-S\n(3.5 kVA load)", fc="#fff4e0")
+line(ax, [(50, 256), (395, 256)], "k", 1.3); label(ax, 52, 259, "L1  (BK 2.5 mm2)")
+line(ax, [(50, 250), (395, 250)], "#1f5fbf", 1.3); label(ax, 52, 253, "N  (BU 2.5 mm2)")
+line(ax, [(50, 244), (395, 244)], "#2e8b57", 1.3); label(ax, 52, 247, "PE (GNYE 4 mm2)")
+blk(ax, 60, 262, 34, 14, "-Q0 Main switch\nABB OT40F3 / lockable\nEMO via -K0 shunt", fc="#ffe8e8")
+branches = [
+    ("-Q1  C16 1P+N", "-A20 FANUC\nR-30iB Mini Plus\n230V 1~ ~1.2 kVA"),
+    ("-Q2  C10 1P+N", "-U10 SINAMICS\nV90 PN 0.4 kW\n+ line filter -Z10"),
+    ("-Q3  C10 1P+N", "-T1 MEAN WELL\nSDR-480-24\n24V 20A LOGIC"),
+    ("-Q4  C16 1P+N", "-T2 MEAN WELL\nSDR-960-24\n24V 40A POWER"),
+    ("-Q5  C10 1P+N", "-T41 ROPEX\nimpulse transf.\n+ RES-5010 + LF"),
+    ("-Q6  C6 1P+N", "-M71/-M72 FFU\n2x EC fan\n230V ~150W ea"),
+    ("-Q7  C10 1P+N", "-A61 Zebra ZE511\n+ IPC/HMI\nsocket strip"),
+    ("-Q8  C6 1P+N", "-E2 cabinet fan\n+ light + 230V\nservice socket"),
+]
+for i, (q, load) in enumerate(branches):
+    x = 100 + i * 37
+    for yy, col in ((256, "k"), (250, "#1f5fbf")):
+        ax.plot(x + (0 if col == "k" else 3), yy, "o", ms=2.5, color=col)
+    line(ax, [(x, 256), (x, 200)], "k")
+    line(ax, [(x + 3, 250), (x + 3, 200)], "#1f5fbf")
+    line(ax, [(x + 6, 244), (x + 6, 150)], "#2e8b57", 0.8, "--")
+    blk(ax, x - 4, 205, 14, 14, "", fc="white")
+    label(ax, x + 3, 225, q, fs=5.5, ha="center")
+    blk(ax, x - 10, 150, 28, 45, load, fs=5.6, fc="#eef3fb")
+label(ax, 12, 130, (
+    "NOTES\n"
+    "1  Cable sizes: branch 1.5 mm2 H07V-K / 2.5 mm2 for Q1,Q4; PE >= phase conductor. Cabinet per IEC 60204-1 / UL 508A.\n"
+    "2  -K0 EMO: main contactor (Schneider LC1D18 + aux) de-energised by the EMO / E-stop category 0 chain and by fab EMO input.\n"
+    "3  Drive -U10: use shielded motor & encoder cables (Siemens 6FX3002-5CK01 / 6FX3002-2CT20), 360 deg shield clamp.\n"
+    "4  RCD: if fab requires, type B 300 mA (drives) on Q2/Q4; type A 30 mA on service socket Q8.\n"
+    "5  Impulse sealer: ROPEX transformer sized by RESISTRON calculation (heat band 640 x 5 mm, ~ 400 VA); line filter LF-xx480.\n"
+    "6  Surge protection: Phoenix VAL-MS 230 on incoming. Power quality logging per SEMI F47 (voltage sag immunity) - add UPS DR-UPS40 on 24V logic.\n"
+    "7  Phase-to-load mapping to be confirmed against fab facility drawing; for 3~400V supply replace -Q0 by 4P and split loads per phase."),
+      fs=6.2)
+pdf.savefig(fig); plt.close(fig)
+
+# ---------------- 2 24 VDC distribution
+fig, ax = sheet("24 VDC DISTRIBUTION & ELECTRONIC PROTECTION", 2, TOTAL)
+blk(ax, 15, 225, 40, 30, "-T1 SDR-480-24\n24 V 20 A LOGIC\n+ -G1 DR-UPS40\n+ 24V 7Ah battery", fc="#e8f6e8")
+blk(ax, 15, 150, 40, 30, "-T2 SDR-960-24\n24 V 40 A POWER\n(actuators, MDR)", fc="#e8f6e8")
+blk(ax, 75, 225, 45, 30, "-F20 Phoenix CBM E8 24DC\n8-ch electronic breaker\n(logic)", fc="#fff8dc")
+blk(ax, 75, 150, 45, 30, "-F30 Phoenix CBM E4 24DC\n4-ch electronic breaker\n(power, switched by -K11/-K12)", fc="#fff8dc")
+line(ax, [(55, 240), (75, 240)]); line(ax, [(55, 165), (75, 165)])
+logic = ["1L+ PLC CPU + SM (4 A)", "2L+ PNOZmulti 2 + safety devices (2 A)", "3L+ sensors field -X2 (4 A)",
+         "4L+ PROFINET switch, RFID, barcode (2 A)", "5L+ valve island EX260 logic US1 (2 A)",
+         "6L+ DQ supply 2L+/3L+ of PLC (4 A)", "7L+ HMI panel (2 A)", "8L+ spare (2 A)"]
+power = ["11L+ valve island US2 (SAFE: via -K11/-K12) (4 A)", "12L+ MDR zone 1+2 DriveControl 20 (2x 5 A)",
+         "13L+ V90 24V control + brake (3 A)", "14L+ signal tower, LED lighting, ionizer (3 A)"]
+for i, t in enumerate(logic):
+    y = 262 - i * 7
+    line(ax, [(120, 240), (135, 240), (135, y), (150, y)])
+    label(ax, 152, y, t)
+for i, t in enumerate(power):
+    y = 178 - i * 7
+    line(ax, [(120, 165), (135, 165), (135, y), (150, y)])
+    label(ax, 152, y, t)
+blk(ax, 280, 145, 60, 40, "-K11 / -K12  PNOZ safe contactors\n(Siemens 3RT2016-1BB41 + 3RH2911\nmirror contacts to PNOZ feedback)\nswitch 11L+ valve power (pneumatic\nsafe energy-off with -Y900 dump valve)",
+    fc="#ffe8e8", fs=6)
+line(ax, [(250, 178), (280, 178)], "r", 1, "--")
+label(ax, 15, 120, (
+    "0 V: all PSU 0 V bonded to PE at ONE point (-X0:PE) - PELV per IEC 60204-1 6.4.\n"
+    "Wire colours: 24 V DC = dark blue (DBU) +, 0 V = blue/white; safety 24 V = orange stripe; PE = GNYE.\n"
+    "PSU sizing (worst case): logic ~ 11 A of 20 A, power ~ 24 A of 40 A (2x MDR EC5000 50W peak 3.5 A ea, valves, V90 brake).\n"
+    "DC-OK of -T1/-T2 and CBM group alarm wired in series to %I5.5 PSU_DCOK."), fs=6.5)
+pdf.savefig(fig); plt.close(fig)
+
+# ---------------- 3 safety
+fig, ax = sheet("SAFETY CIRCUIT - Pilz PNOZmulti 2 m B0 + m EF 8DI4DO  (PL d / Cat 3)", 3, TOTAL)
+blk(ax, 170, 120, 80, 130, "-K10\nPilz PNOZmulti 2\nm B0 (base)\n+ PNOZ m EF 8DI4DO\n\nconfigured with\nPNOZmulti Configurator\n\nsafety functions:\nSF1 E-stop -> Cat 0/1\nSF2 Guard locking\nSF3 Load-port curtain\n  (muted by robot\n   DCS zone signal)\nSF4 Safe energy-off\n  pneumatics / STO",
+    fc="#ffe8e8", fs=7)
+ins = [("-S1 E-stop FRONT (HMI) 2NC", "I0/I1 + T0/T1 pulse"), ("-S2 E-stop REAR 2NC", "I2/I3"),
+       ("-S3 E-stop ROBOT TP (via R-30iB EES out)", "I4/I5"),
+       ("-B11/-B12 Schmersal AZM201 door 1/2 (OSSD)", "I6/I7 / I8/I9"),
+       ("-B13 SICK deTec4 Core load-port curtain OSSD1/2", "I10/I11"),
+       ("FANUC DCS safe I/O: TCP NOT in LP zone (2ch)", "I12/I13"),
+       ("-S13 RESET (monitored, falling edge)", "I14"),
+       ("-K11/-K12 + -K0 feedback (EDM)", "I15")]
+for i, (a, b) in enumerate(ins):
+    y = 245 - i * 15
+    blk(ax, 15, y - 5, 95, 10, a, fc="#f5f5f5", fs=6)
+    line(ax, [(110, y), (170, y)], "#d2691e", 1)
+    label(ax, 113, y + 2.5, b, fs=5.5, color="#d2691e")
+outs = [("O0/O1 (2ch) -> FANUC R-30iB Mini Plus EES1/EES2\n(external E-stop, Cat 1 controlled stop)", 240),
+        ("O2/O3 (2ch) -> SINAMICS V90 STO1/STO2", 215),
+        ("O4 -> -K11/-K12 safe contactors -> 11L+ valves\n + -Y900 SMC VP soft-start/dump valve", 190),
+        ("O5 (2ch) -> -K0 main/EMO contactor coil chain (Cat 0)", 165),
+        ("O6 -> AZM201 lock solenoids (lock when robot moving)", 145),
+        ("semiconductor outputs status O7..: SAF_OK, DoorsLocked,\nCurtainClear -> PLC %I4.0..%I4.2", 125)]
+for t, y in outs:
+    line(ax, [(250, y), (290, y)], "#d2691e", 1)
+    blk(ax, 290, y - 7, 118, 14, t, fc="#f5f5f5", fs=6)
+label(ax, 15, 95, (
+    "SAFETY CONCEPT (to be validated by ISO 12100 risk assessment, ISO 13849-1/-2 verification with SISTEMA)\n"
+    "- Cobot is NOT used collaboratively at full speed with a 9 kg carrier: the cell is fully guarded; operator access only at the load port.\n"
+    "- Load-port light curtain is active only while FANUC DCS reports TCP inside the load-port zone (2-channel safe output).\n"
+    "  When the robot is outside that zone the curtain is muted so the operator / PGV can load; a break with robot in zone = Stop Cat 1.\n"
+    "- FANUC DCS Position/Speed Check limits robot to the cell volume; joint position check keeps EOAT out of the load-port opening plane.\n"
+    "- Service doors (rear) use AZM201 guard locking; unlock only when robot at standstill (DCS standstill) and lift STO active.\n"
+    "- Pneumatics: SMC VP546 safe dump valve + soft-start on the main air; vertical-load cylinders use check-valve holding (no drop on dump).\n"
+    "- Z-lift axis: motor holding brake + V90 STO; SBC handled by drive brake control.  Impulse sealer: heater power removed by -K11/-K12.\n"
+    "- Required PL: E-stop PL d, guard locking PL d, light curtain PL d (Type 4 curtain).  SEMI S2 / S8 / S10 assessment before fab release."),
+      fs=6.3)
+pdf.savefig(fig); plt.close(fig)
+
+# ---------------- 4 network
+fig, ax = sheet("NETWORK TOPOLOGY - PROFINET RT + plant Ethernet", 4, TOTAL)
+blk(ax, 170, 215, 70, 30, "-A1 SIMATIC S7-1200\nCPU 1215C DC/DC/DC\n6ES7215-1AG40-0XB0\nPROFINET IO-controller\nOPC UA server", fc="#e0ecff", fs=7)
+blk(ax, 170, 160, 70, 25, "-A90 SCALANCE XB008\nunmanaged switch 8x RJ45", fc="#f0f0f0", fs=7)
+line(ax, [(205, 215), (205, 185)], "#2a7", 1.5)
+devs = [("-A20 FANUC R-30iB Mini Plus\nPROFINET I-device (A05B-...-R834)\nCRX-20iA/L", 15),
+        ("-U10 SINAMICS V90 PN 0.4kW\n6SL3210-5FB10-4UF1 + 1FL6044\ntelegram 3 / TO_PositioningAxis", 72),
+        ("-A30 SMC EX260-SPN1\nSY3000 16-stn manifold", 129),
+        ("-A62 Cognex DataMan 370\nbarcode verifier (PROFINET)", 186),
+        ("-A61 Zebra ZE511 (TCP 9100 ZPL)\nlabel print engine", 243),
+        ("-A70 HMI: SIMATIC Unified\nMTP700 or Panel-PC (web HMI)", 300),
+        ("-A63 Omron V640 RFID amp.\n(RS-232 via CM1241, -A6)", 357)]
+for t, x in devs:
+    blk(ax, x, 95, 50, 28, t, fs=5.7)
+    line(ax, [(x + 25, 123), (x + 25, 140), (205, 140), (205, 160)], "#2a7", 1.0)
+blk(ax, 320, 215, 85, 30, "PLANT / MES LAN (separate NIC)\n- OPC UA (S7-1200 server) or\n- SECS/GEM host via HMI-PC driver\n  (E30, E87 carrier mgmt, E40/E94)", fc="#fff4e0", fs=6.5)
+line(ax, [(240, 230), (320, 230)], "#c60", 1.2, "--")
+label(ax, 15, 70, (
+    "IP PLAN (example, PROFINET subnet 192.168.10.0/24)\n"
+    "  .1 CPU   .10 R-30iB   .11 V90   .12 EX260   .13 DataMan   .14 ZE511   .20 HMI   (device names: afp-cpu, afp-robot, afp-v90 ...)\n"
+    "Cabling: PROFINET Cat5e/Cat6 shielded green (Siemens FC TP), max 100 m; robot & drive cables segregated from 230 VAC in ducts.\n"
+    "MES: keep the cell on its own VLAN; only the HMI-PC / gateway is dual-homed. Time sync via NTP from fab.\n"
+    "RFID: SEMI E99 carrier ID reader. If the fab uses Brooks/Hermos E99 readers, use its Ethernet/RS-232 variant instead of Omron V640."),
+      fs=6.5)
+pdf.savefig(fig); plt.close(fig)
+
+# ---------------- I/O sheets
+sh = 5
+for slot, pts in io_slots:
+    for k in range(0, len(pts), 16):
+        chunk = pts[k:k + 16]
+        fig, ax = sheet(f"PLC I/O - {slot}  ({k + 1}-{k + len(chunk)})", sh, TOTAL)
+        sh += 1
+        blk(ax, 15, 30, 40, 250, slot.replace(" (", "\n("), fc="#e0ecff", fs=7)
+        is_out = "DQ" in slot or "valve" in slot
+        for i, (addr, tag, desc, dev, part, sig) in enumerate(chunk):
+            y = 272 - i * 15.3
+            r = next(rr for rr in rows if rr["address"] == addr)
+            label(ax, 57, y + 2.5, addr, fs=6, color="#1f3f8f")
+            line(ax, [(55, y), (130, y)], "#1f3f8f", 1)
+            ax.add_patch(Rectangle((130, y - 3), 14, 6, fc="white", ec="k", lw=0.6))
+            label(ax, 137, y, r["terminal"].split(" ")[0] if "SY" not in r["terminal"] else "PN", fs=5, ha="center")
+            line(ax, [(144, y), (215, y)], "#1f3f8f", 1)
+            label(ax, 150, y + 2.5, r["wire_no"], fs=5.5, color="gray")
+            if "valve" in sig:
+                ax.add_patch(Rectangle((215, y - 4), 12, 8, fc="#cde", ec="k", lw=0.6))
+                label(ax, 221, y, "Y", fs=6, ha="center")
+            elif is_out:
+                ax.add_patch(plt.Circle((221, y), 4, fc="#ffd", ec="k", lw=0.6))
+            elif sig.startswith("AI"):
+                ax.add_patch(Rectangle((215, y - 4), 12, 8, fc="#efe", ec="k", lw=0.6))
+                label(ax, 221, y, "~", fs=7, ha="center")
+            else:
+                ax.add_patch(Rectangle((215, y - 4), 12, 8, fc="#fef", ec="k", lw=0.6))
+                label(ax, 221, y, "PNP" if "PNP" in sig else "NO", fs=4.5, ha="center")
+            label(ax, 232, y + 2.5, f"{dev}  {tag}", fs=6.2)
+            label(ax, 232, y - 2.5, f"{desc}  [{part}]", fs=5.3, color="#444")
+            if not is_out and not sig.startswith("AI") and "valve" not in sig:
+                label(ax, 395, y + 2.5, "BN +24V / BU 0V / BK sig", fs=4.6, color="gray")
+        label(ax, 57, 20, ("3-wire PNP sensors: BN=+24V (3L+ via -X2 bridge), BU=0V, BK=signal.  DI common 1M = 0V.  "
+                           "DQ: transistor sourcing 0.5 A; inductive loads with freewheel diode.  AI: 0-10 V, shielded."
+                           if "valve" not in slot else
+                           "Valve island: US1 = logic 24V (5L+), US2 = valve power 24V from safe 11L+ (-K11/-K12)."),
+              fs=6)
+        pdf.savefig(fig)
+        plt.close(fig)
+
+# ---------------- cabinet layout
+fig, ax = sheet("CABINET LAYOUT - Rittal AE 1060.500 (600 x 600 x 250) mounting plate", TOTAL, TOTAL)
+ox, oy, sc = 40, 40, 0.38   # mm -> sheet units
+ax.add_patch(Rectangle((ox, oy), 560 * sc, 560 * sc, fc="#f4f4f4", ec="k", lw=1.2))
+def comp(x, y, w, h, t, fc="#dfe9f7"):
+    ax.add_patch(Rectangle((ox + x * sc, oy + y * sc), w * sc, h * sc, fc=fc, ec="k", lw=0.6))
+    ax.text(ox + (x + w / 2) * sc, oy + (y + h / 2) * sc, t, fontsize=4.8, ha="center", va="center")
+for yy in (505, 375, 245, 115):  # ducts 40x60
+    comp(10, yy, 540, 40, "", fc="#cfcfcf")
+for xx in (10, 510):
+    comp(xx, 10, 40, 535, "", fc="#cfcfcf")
+comp(60, 410, 60, 90, "-Q0\nmain\nswitch", "#ffd6d6")
+comp(125, 410, 60, 90, "-K0\nEMO\ncontactor", "#ffd6d6")
+comp(190, 410, 150, 90, "-Q1..-Q8 MCBs\n+ -F1 SPD", "#ffe9c6")
+comp(345, 410, 160, 90, "-T1 SDR-480  -T2 SDR-960\n24V PSUs", "#d6f5d6")
+comp(60, 280, 110, 90, "-A1 CPU 1215C\n+ CM1241", "#cfe0ff")
+comp(172, 280, 150, 90, "-A2 DI16 -A3 DI16\n-A4 DQ16 -A5 AI4", "#cfe0ff")
+comp(325, 280, 110, 90, "-K10 PNOZmulti 2\n+ EF 8DI4DO", "#ffd6d6")
+comp(438, 280, 70, 90, "-A90\nswitch", "#eeeeee")
+comp(60, 150, 150, 90, "-U10 SINAMICS V90 PN\n+ -Z10 filter", "#e6dcff")
+comp(215, 150, 110, 90, "-A41 ROPEX RES-5010\n+ -T41 transformer", "#ffd6d6")
+comp(330, 150, 110, 90, "-K11/-K12 safe cont.\n-K71 FFU relay\n-F20/-F30 CBM", "#fff1b8")
+comp(445, 150, 60, 90, "-G1 DR-UPS\n", "#d6f5d6")
+comp(60, 55, 445, 55, "-X0 PE  |  -X1 230V  |  -X2 DI field  |  -X3 DQ field  |  -X4 AI  |  -X5 safety  (Phoenix PT 2.5 push-in, 3-level for sensors)",
+     "#fafafa")
+label(ax, 270, 230, (
+    "CABINET NOTES\n"
+    "- Enclosure IP54, door with HMI cut-out optional;\n"
+    "  thermal: ~140 W dissipation -> filter fan Rittal\n"
+    "  SK 3238 + outlet filter, or mount in clean\n"
+    "  sub-fab area if allowed.\n"
+    "- Cable entry: Icotek KEL-DPZ split cable entry\n"
+    "  plate (bottom), robot cables via own gland.\n"
+    "- 24V and 230V in separate ducts; drive motor\n"
+    "  cable shield clamped on EMC bar at entry.\n"
+    "- Spare space >= 20 % on DIN rails.\n"
+    "- Label all wires with wire no. (io_map.csv)\n"
+    "  using heat-shrink markers both ends.\n"
+    "- Panel builder to provide: schematic in EPLAN,\n"
+    "  terminal plan, cable list, FAT checklist."), fs=6.4)
+pdf.savefig(fig); plt.close(fig)
+pdf.close()
+print("sheets:", TOTAL)
